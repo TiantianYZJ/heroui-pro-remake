@@ -1,0 +1,26 @@
+HeroUI Pro Remake
+Copyright 2026 TiantianYZJ / PEYT Studio
+
+This repository is an independent, unofficial, non-commercial visual study of publicly
+documented HeroUI Pro components. It is not affiliated with, endorsed by, or sponsored
+by HeroUI Inc. No HeroUI Pro source code, private package, paid asset, or proprietary
+file is included.
+
+HeroUI
+-------
+Copyright HeroUI Inc. and contributors.
+Licensed under the Apache License, Version 2.0.
+Upstream: https://github.com/heroui-inc/heroui
+
+The names "HeroUI", "HeroUI Pro", and any associated logos or marks are trademarks of
+their respective owners. No trademark license is granted. Component names and public
+design specifications are referenced solely for interoperability, study, and visual
+comparison.
+
+The PolyForm Noncommercial 1.0.0 license in the root LICENSE file applies to the code
+authored in this repository. It permits personal, non-commercial use only and prohibits
+commercial use, resale, sublicensing, paid hosting, or inclusion in a commercial product.
+It does not grant any rights to HeroUI trademarks or to proprietary HeroUI Pro source code.
+
+If you are a rights holder and believe any content should be removed or changed, please
+open an issue in this repository or contact the maintainer. We will respond promptly.

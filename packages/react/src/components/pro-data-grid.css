@@ -1,0 +1,493 @@
+/* HeroUI Pro 复刻 · DataGrid
+   数值来自公开 Storybook 的计算样式（2026-12-05 实测）：
+   - 表座 .table-root--primary：radius 20（min(32px, --radius*2.5)）、padding 0 4px 4px
+   - 表头 36 高、列 padding 10px 16px、12·500 muted；单元格 padding 12px 16px、14·400
+   - 图标按钮 32×32 radius 24；按压 scale(0.98)；transform 0.25s、背景 0.1s cubic-bezier(0,0,0.2,1)
+   - 紧凑密度（--spacing 0.8×）：列 padding 8px 12.8px、单元格 padding 9.6px 12.8px
+   颜色一律走 HeroUI 语义变量（--default / --surface / --muted / --accent …），深色模式自动跟随。 */
+
+/* ---------- 命名空间与外壳 ---------- */
+.pro-data-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.pro-data-grid__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- 标题 / 说明 / 工具栏 ---------- */
+.pro-data-grid__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 28px;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+}
+.pro-data-grid__title--sm { font-size: 16px; font-weight: 600; line-height: 24px; }
+
+.pro-data-grid__note { margin: 0; font-size: 14px; line-height: 20px; color: var(--muted); }
+
+.pro-data-grid__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.pro-data-grid__head-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+
+.pro-data-grid__toolbar { display: flex; align-items: center; gap: 12px; }
+.pro-data-grid__toolbar--wrap { flex-wrap: wrap; }
+.pro-data-grid__toolbar-title { display: flex; align-items: center; gap: 8px; }
+.pro-data-grid__toolbar-actions { display: flex; align-items: center; gap: 12px; margin-inline-start: auto; }
+.pro-data-grid__toolbar-btn { flex: none; }
+.pro-data-grid__toolbar-sep { flex: none; height: 16px; align-self: center; }
+.pro-data-grid__count { flex: none; font-variant-numeric: tabular-nums; }
+.pro-data-grid__search { flex: none; }
+
+/* ---------- 表格根 ---------- */
+.pro-data-grid__root { min-width: 0; max-width: 100%; }
+.pro-data-grid__resizable { max-width: 100%; }
+.pro-data-grid__resizable--sticky { max-height: 320px; }
+.pro-data-grid__scroll { max-width: 100%; }
+.pro-data-grid__scroll--virtual { max-height: 600px; overflow: auto; }
+.pro-data-grid__scroll--async { max-height: 400px; overflow-y: auto; }
+.pro-data-grid__content--fixed { table-layout: fixed; }
+
+/* 吸顶表头（Sticky Header）：表头列 sticky 到滚动容器顶部 */
+.pro-data-grid__root[data-sticky-header="true"] .table__column {
+  position: sticky;
+  top: 0;
+  z-index: 11;
+}
+
+/* 官方实测：吸顶表头列与固定列都必须不透明（否则滚动时正文会从下面透出来） */
+.pro-data-grid__root[data-sticky-header="true"] .table__column,
+.pro-data-grid__root.table-root--primary .table__column[data-pinned] {
+  background: var(--pro-surface-secondary);
+}
+
+/* 固定列 */
+.pro-data-grid__pinned-end { position: sticky; right: 0; }
+.pro-data-grid .table__cell.pro-data-grid__pinned-end { z-index: 2; }
+.pro-data-grid .table__column.pro-data-grid__pinned-end { z-index: 11; }
+.pro-data-grid__pinned-start { position: sticky; left: 0; }
+.pro-data-grid__pinned-start--offset { left: 40px; }
+.pro-data-grid .table__cell.pro-data-grid__pinned-start { z-index: 2; }
+.pro-data-grid .table__column.pro-data-grid__pinned-start { z-index: 11; }
+.pro-data-grid__pinned-edge.table__cell { box-shadow: 1px 0 0 0 color-mix(in oklab, var(--separator) 70%, transparent); }
+
+/* ---------- 单元格排版 ---------- */
+/* 可排序表头：官方是紧跟文字的内联布局（基础版默认 flex 会把箭头推到列尾） */
+.pro-data-grid .table__sortable-column-header { display: inline-flex; align-items: center; gap: 4px; }
+
+.pro-data-grid__col--selection,
+.pro-data-grid__cell--selection { padding-inline: 16px 0; width: 40px; }
+.pro-data-grid__col--handle,
+.pro-data-grid__cell--handle { padding-inline: 8px 0; width: 32px; }
+.pro-data-grid__col--end,
+.pro-data-grid__cell--end { text-align: end; }
+.pro-data-grid__col--center,
+.pro-data-grid__cell--center { text-align: center; }
+
+.pro-data-grid__stack { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+.pro-data-grid__primary { font-size: 14px; font-weight: 500; line-height: 20px; color: var(--foreground); }
+.pro-data-grid__secondary { font-size: 12px; line-height: 16px; color: var(--muted); }
+.pro-data-grid__strong { font-weight: 500; color: var(--foreground); }
+.pro-data-grid__muted { color: var(--muted); }
+.pro-data-grid__xs { font-size: 12px; line-height: 16px; }
+.pro-data-grid__tabular { font-variant-numeric: tabular-nums; }
+.pro-data-grid__mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+}
+.pro-data-grid__mono.pro-data-grid__strong { color: var(--foreground); }
+
+.pro-data-grid__inline { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.pro-data-grid__inline--media { gap: 12px; }
+
+.pro-data-grid__link { font-size: 14px; font-weight: 500; color: var(--foreground); text-decoration: none; }
+.pro-data-grid__link:hover { text-decoration: underline; }
+.pro-data-grid__link--accent { color: var(--accent); font-weight: 400; }
+
+/* ---------- 状态 chip / 圆点 ---------- */
+.pro-data-grid__chip { white-space: nowrap; }
+.pro-data-grid__dot { width: 6px; height: 6px; flex: none; color: currentColor; }
+
+/* ---------- 图标按钮（复制等） ---------- */
+.pro-data-grid__icon-btn { flex: none; color: var(--muted); }
+.pro-data-grid__icon-btn:hover { color: var(--foreground); }
+/* 行尾菜单：Dropdown.Trigger 自带 .dropdown__trigger 的 display/transition，这里对齐官方 Button 原语 */
+.pro-data-grid .pro-data-grid__row-menu {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.25s, background-color 0.1s cubic-bezier(0, 0, 0.2, 1), box-shadow 0.1s cubic-bezier(0, 0, 0.2, 1);
+}
+
+/* ---------- 头像 / 缩略图 / 国旗 ---------- */
+.pro-data-grid__avatar {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--default);
+}
+.pro-data-grid__avatar svg { display: block; }
+.pro-data-grid__thumb {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--surface-secondary);
+}
+.pro-data-grid__flag {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 2px;
+}
+.pro-data-grid__flag svg { display: block; }
+
+/* ---------- 迷你面积图 / 评分 ---------- */
+.pro-data-grid__sparkline { display: inline-flex; width: 90px; height: 36px; overflow: hidden; }
+.pro-data-grid__sparkline svg { display: block; }
+
+.pro-data-grid__rating { display: inline-flex; align-items: center; gap: 0; }
+.pro-data-grid__star { flex: none; color: color-mix(in oklab, var(--muted) 45%, transparent); }
+.pro-data-grid__star[data-state="full"] { color: #f59e0b; fill: #f59e0b; }
+.pro-data-grid__star[data-state="half"] {
+  color: #f59e0b;
+  fill: color-mix(in oklab, #f59e0b 55%, transparent);
+}
+
+/* ---------- 拖拽排序 ---------- */
+.pro-data-grid__drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: grab;
+  transition: color 0.15s cubic-bezier(0, 0, 0.2, 1), background-color 0.15s cubic-bezier(0, 0, 0.2, 1);
+}
+.pro-data-grid__drag-handle:hover { color: var(--foreground); background: color-mix(in oklab, var(--default) 60%, transparent); }
+.pro-data-grid__drag-handle:active { cursor: grabbing; transform: scale(0.94); }
+.pro-data-grid__drag-handle:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.pro-data-grid__row--dragging { opacity: 0.5; }
+.pro-data-grid__row--drop-target .table__cell { background: var(--accent-soft); }
+.pro-data-grid__row--grabbed .table__cell { background: color-mix(in oklab, var(--accent-soft) 60%, var(--surface)); }
+
+/* ---------- 分段控件（Segment，基础版没有，用自绘对齐官方 .segment） ---------- */
+.pro-data-grid__segment {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  padding: 4px;
+  border-radius: 20px;
+  background: var(--default);
+}
+.pro-data-grid__segment-item {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 24px;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+  transition: color 0.15s, background-color 0.15s, box-shadow 0.15s cubic-bezier(0, 0, 0.2, 1), opacity 0.15s;
+}
+.pro-data-grid__segment-item:hover { opacity: 0.7; }
+.pro-data-grid__segment-item:active { transform: scale(0.98); }
+.pro-data-grid__segment-item:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.pro-data-grid__segment-item[data-selected="true"] {
+  color: var(--foreground);
+  background: var(--surface);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.04), 0 1px 2px rgb(0 0 0 / 0.06), 0 0 1px rgb(0 0 0 / 0.06);
+}
+
+/* ---------- 虚拟滚动占位行 ---------- */
+.pro-data-grid__spacer-row { height: 0; }
+.pro-data-grid__spacer-cell { padding: 0 !important; border: 0 !important; background: transparent !important; }
+.pro-data-grid__row--fixed { height: 58px; }
+.pro-data-grid__row--fixed .table__cell { padding-block: 9px; }
+
+/* ---------- 异步加载行 ---------- */
+.pro-data-grid__row--async .table__cell { padding-block: 13.5px; }
+.pro-data-grid__load-more .table__load-more-content,
+.pro-data-grid__load-more [data-slot="table-load-more-content"] { gap: 8px; }
+
+/* ---------- 行内编辑 ---------- */
+.pro-data-grid__edit { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.pro-data-grid__edit-btn { flex: none; opacity: 0; transition: opacity 0.15s, transform 0.25s, background-color 0.1s cubic-bezier(0, 0, 0.2, 1); }
+.pro-data-grid__row--editable:hover .pro-data-grid__edit-btn,
+.pro-data-grid__edit-btn:focus-visible { opacity: 1; }
+.pro-data-grid__input {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--field-border, var(--border));
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+}
+.pro-data-grid__input:focus-visible { outline: 2px solid var(--focus); outline-offset: -1px; }
+
+.pro-data-grid__priority { display: inline-flex; align-items: center; gap: 8px; }
+.pro-data-grid__priority-steps { display: inline-flex; flex-direction: column; gap: 0; }
+.pro-data-grid__step-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.15s, background-color 0.15s;
+}
+.pro-data-grid__step-btn:hover:not(:disabled) { color: var(--foreground); background: color-mix(in oklab, var(--default) 60%, transparent); }
+.pro-data-grid__step-btn:disabled { opacity: 0.35; cursor: default; }
+.pro-data-grid__step-icon { width: 12px; height: 12px; }
+.pro-data-grid__step-icon--up { transform: rotate(180deg); }
+
+/* 数字步进（官方 .number-stepper：80×32 组、28 圆钮、值 12·600） */
+.pro-data-grid__stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  height: 32px;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--default);
+}
+.pro-data-grid__stepper-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--foreground);
+  cursor: pointer;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.04), 0 1px 2px rgb(0 0 0 / 0.06), 0 0 1px rgb(0 0 0 / 0.06);
+  transition: background-color 0.1s cubic-bezier(0, 0, 0.2, 1), box-shadow 0.1s cubic-bezier(0, 0, 0.2, 1), transform 0.25s;
+}
+.pro-data-grid__stepper-btn:hover:not(:disabled) { background: color-mix(in oklab, var(--default) 55%, var(--surface)); }
+.pro-data-grid__stepper-btn:active:not(:disabled) { transform: scale(0.94); }
+.pro-data-grid__stepper-btn:disabled { opacity: 0.4; cursor: default; }
+.pro-data-grid__stepper-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.pro-data-grid__stepper-value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 28px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+
+.pro-data-grid__stats { display: flex; align-items: center; gap: 16px; font-size: 14px; line-height: 20px; color: var(--muted); }
+
+/* ---------- 批量操作条（官方 .action-bar：fixed 底部居中、radius 24、阴影） ---------- */
+.pro-data-grid__action-bar {
+  position: sticky;
+  bottom: 16px;
+  z-index: 30;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.pro-data-grid__action-bar-inner {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 6px 12px;
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.06), 0 -6px 12px rgb(0 0 0 / 0.03), 0 14px 28px rgb(0 0 0 / 0.08);
+  animation: pro-data-grid-action-bar-in 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.pro-data-grid__action-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 16px;
+  background: var(--default);
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.pro-data-grid__action-sep { flex: none; height: 16px; }
+.pro-data-grid__action-buttons { display: inline-flex; align-items: center; gap: 0; }
+.pro-data-grid__action-danger { color: var(--danger); background: color-mix(in oklab, var(--danger) 10%, transparent); }
+@keyframes pro-data-grid-action-bar-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ---------- 空态 ---------- */
+.pro-data-grid__empty { display: flex; justify-content: center; padding: 24px 16px; }
+.pro-data-grid__empty-state { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 520px; }
+.pro-data-grid__empty-header { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.pro-data-grid__empty-media {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--default);
+  color: var(--foreground);
+}
+.pro-data-grid__empty-title { margin: 0; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--foreground); }
+.pro-data-grid__empty-description { margin: 0; font-size: 12px; line-height: 16px; color: var(--muted); text-align: center; }
+.pro-data-grid__empty-content { display: flex; flex-direction: row; align-items: center; gap: 8px; }
+
+/* ---------- 表尾 ---------- */
+.pro-data-grid__footer { gap: 12px; }
+.pro-data-grid__footer--between { justify-content: space-between; }
+.pro-data-grid__footer--xs { font-size: 12px; line-height: 16px; white-space: nowrap; }
+.pro-data-grid__footer-stats { display: flex; align-items: center; gap: 24px; }
+.pro-data-grid__footer-right { display: flex; align-items: center; gap: 12px; }
+.pro-data-grid__pagination { min-width: 0; }
+.pro-data-grid__pagination--between { width: 100%; justify-content: space-between; }
+
+/* 行内下拉（官方 .inline-select__trigger：24 高、padding 2px 4px、radius 6、muted 文字） */
+.pro-data-grid .pro-data-grid__inline-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 24px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  cursor: pointer;
+  transition: color 0.1s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.1s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.pro-data-grid .pro-data-grid__inline-select:hover { color: var(--foreground); background: color-mix(in oklab, var(--default) 60%, transparent); }
+.pro-data-grid .pro-data-grid__inline-select:active { transform: scale(0.98); }
+.pro-data-grid .pro-data-grid__inline-select:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.pro-data-grid__inline-select-value { min-width: 15px; color: var(--foreground); font-variant-numeric: tabular-nums; }
+
+/* ---------- 紧凑密度（Pinned Columns Compact：--spacing 0.8×） ---------- */
+/* 官方实测：紧凑根座 padding 0 3.2px 3.2px、radius 15px（常规是 0 4px 4px / 20px） */
+.pro-data-grid__root--compact { padding: 0 3.2px 3.2px; border-radius: 15px; }
+.pro-data-grid__root--compact .table__column { padding: 8px 12.8px; font-size: 12px; white-space: nowrap; }
+.pro-data-grid__root--compact .table__cell { padding: 9.6px 12.8px; white-space: nowrap; }
+/* 紧凑行高要精确到 40.2：inline-flex 会在行盒里多出 1~2px 基线间隙，这里改成块级 flex */
+.pro-data-grid__root--compact .pro-data-grid__inline { display: flex; }
+.pro-data-grid__root--compact .pro-data-grid__tags { display: flex; }
+.pro-data-grid__root--compact .pro-data-grid__col--selection,
+.pro-data-grid__root--compact .pro-data-grid__cell--selection { padding-inline: 12.8px 0; }
+
+.pro-data-grid__company-dot { flex: none; width: 8px; height: 8px; border-radius: 999px; }
+.pro-data-grid__tags { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 4px; }
+.pro-data-grid__tag {
+  display: inline-flex;
+  align-items: center;
+  height: 15px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+.pro-data-grid__tag[data-tone="orange"] { background: color-mix(in oklab, #f97316 16%, transparent); color: color-mix(in oklab, #f97316 78%, var(--foreground)); }
+.pro-data-grid__tag[data-tone="pink"] { background: color-mix(in oklab, #ec4899 14%, transparent); color: color-mix(in oklab, #ec4899 78%, var(--foreground)); }
+.pro-data-grid__tag[data-tone="emerald"] { background: color-mix(in oklab, #10b981 15%, transparent); color: color-mix(in oklab, #10b981 78%, var(--foreground)); }
+.pro-data-grid__tag[data-tone="sky"] { background: color-mix(in oklab, #0ea5e9 15%, transparent); color: color-mix(in oklab, #0ea5e9 78%, var(--foreground)); }
+.pro-data-grid__tag[data-tone="violet"] { background: color-mix(in oklab, #8b5cf6 15%, transparent); color: color-mix(in oklab, #8b5cf6 78%, var(--foreground)); }
+.pro-data-grid__tag[data-tone="amber"] { background: color-mix(in oklab, #f59e0b 16%, transparent); color: color-mix(in oklab, #f59e0b 78%, var(--foreground)); }
+.pro-data-grid__tag[data-tone="teal"] { background: color-mix(in oklab, #14b8a6 15%, transparent); color: color-mix(in oklab, #14b8a6 78%, var(--foreground)); }
+.pro-data-grid__tag[data-tone="rose"] { background: color-mix(in oklab, #f43f5e 15%, transparent); color: color-mix(in oklab, #f43f5e 78%, var(--foreground)); }
+.pro-data-grid__tag[data-tone="zinc"] { background: color-mix(in oklab, var(--muted) 16%, transparent); color: var(--foreground); }
+.pro-data-grid__tag-more { font-size: 11px; line-height: 18px; color: var(--muted); }
+
+.pro-data-grid__strength-dot { flex: none; width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
+.pro-data-grid [data-tone="success"] { color: var(--success); }
+.pro-data-grid [data-tone="warning"] { color: var(--warning); }
+.pro-data-grid [data-tone="danger"] { color: var(--danger); }
+.pro-data-grid [data-tone="muted"] { color: var(--muted); }
+
+.pro-data-grid__scope { gap: 6px; }
+.pro-data-grid__scope-dot { flex: none; width: 6px; height: 6px; border-radius: 999px; background: var(--success); }
+
+/* ---------- 树形展开 ---------- */
+.pro-data-grid__tree-cell { display: inline-flex; align-items: center; gap: 4px; min-width: 0; height: 24px; }
+.pro-data-grid__tree-toggle {
+  flex: none;
+  width: 32px;
+  height: 24px;
+  min-height: 24px;
+  border-radius: 6px;
+  color: var(--muted);
+}
+.pro-data-grid__tree-icon { transition: transform 0.2s cubic-bezier(0, 0, 0.2, 1); }
+.pro-data-grid .table__row[data-expanded="true"] .pro-data-grid__tree-icon { transform: rotate(90deg); }
+.pro-data-grid__tree-spacer { flex: none; width: 24px; height: 24px; }
+.pro-data-grid__tree-label { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.pro-data-grid__tree-file { flex: none; color: var(--muted); }
+.pro-data-grid__tree-file[data-kind="folder"] { color: var(--warning); }
+
+/* ---------- 行悬停 / 按下微动效（单元格背景 0.1s） ---------- */
+.pro-data-grid .table__row .table__cell {
+  transition: background-color 0.1s cubic-bezier(0, 0, 0.2, 1);
+}

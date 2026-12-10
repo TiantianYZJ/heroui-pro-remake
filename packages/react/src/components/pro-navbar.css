@@ -1,0 +1,139 @@
+/* HeroUI Pro 复刻 · Navbar */
+/* 官方实测：根 nav display flex + z-index 40（本地原来 block / auto） */
+.pro-navbar {
+  --nav-bg: oklch(0.9702 0 0);
+  display: flex;
+  width: 100%;
+  background-color: var(--nav-bg);
+  z-index: 40;
+  transition: transform 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+}
+html[data-color-mode="dark"] .pro-lab .pro-navbar { --nav-bg: oklch(0.19 0.006 285.9); }
+.pro-navbar[data-sticky="true"] { position: sticky; top: 0; z-index: 30; }
+.pro-navbar[data-hidden="true"] { transform: translateY(-100%); }
+
+/* header：官方 max-lg = 1024、内距 0·24、gap 16 */
+.pro-navbar__header { display: flex; align-items: center; gap: 16px; height: 64px; padding: 0 24px; margin: 0 auto; }
+.pro-navbar--sm .pro-navbar__header { height: 52px; }
+.pro-navbar__header[data-max="lg"] { max-width: 1024px; }
+.pro-navbar__brand { display: flex; flex: none; align-items: center; gap: 8px; color: var(--pro-fg); }
+.pro-navbar__logo { display: inline-flex; }
+.pro-navbar__brand-name { font-size: 16px; line-height: 22px; font-weight: 600; letter-spacing: -0.01em; }
+.pro-navbar__spacer { flex: 1; }
+.pro-navbar__content { display: flex; flex: none; align-items: center; gap: 4px; }
+
+/* 链接 / 图标按钮：32 高、内距 6·12、圆角 8、14·20，默认 muted、激活前景色 */
+.pro-navbar__item {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--pro-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    color 0.12s ease,
+    background-color 0.12s ease,
+    transform 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.pro-navbar__item:hover { color: var(--pro-fg); background-color: color-mix(in oklab, var(--pro-soft) 60%, transparent); }
+.pro-navbar__item:active { transform: scale(0.97); }
+.pro-navbar__item:focus-visible { outline: 2px solid var(--pro-primary); outline-offset: 2px; }
+.pro-navbar__item[data-active="true"] { color: var(--pro-fg); }
+.pro-navbar__item-icon { display: inline-flex; flex: none; align-items: center; }
+.pro-navbar__item-icon--chevron { transition: rotate 0.15s ease; }
+.pro-navbar__item-icon--chevron[data-open="true"] { rotate: 180deg; }
+.pro-navbar__divider { width: 1px; height: 20px; margin: 0 6px; background-color: var(--pro-border); }
+.pro-navbar__avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(135deg, oklch(0.72 0.15 300), oklch(0.62 0.2 20));
+}
+
+/* 下拉面板 */
+.pro-navbar__dropdown { position: relative; }
+.pro-navbar__menu {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 220px;
+  padding: 6px;
+  border: 1px solid var(--pro-border);
+  border-radius: 16px;
+  background-color: var(--pro-surface);
+  box-shadow:
+    0 2px 8px rgb(0 0 0 / 0.06),
+    0 12px 32px rgb(0 0 0 / 0.1);
+  animation: pro-navbar-in 0.15s cubic-bezier(0.23, 1, 0.32, 1);
+  transform-origin: top left;
+}
+@keyframes pro-navbar-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.pro-navbar__menu-item {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    transform 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.pro-navbar__menu-item:hover { background-color: var(--pro-soft); }
+.pro-navbar__menu-item:active { transform: scale(0.98); }
+.pro-navbar__menu-item:focus-visible { outline: 2px solid var(--pro-primary); outline-offset: -2px; }
+.pro-navbar__menu-text { display: flex; flex-direction: column; gap: 2px; }
+.pro-navbar__menu-title { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--pro-fg); }
+.pro-navbar__menu-desc { font-size: 12px; line-height: 16px; color: var(--pro-muted); }
+.pro-navbar__menu-icon { display: inline-flex; flex: none; margin-top: 2px; color: var(--pro-muted); }
+
+/* 页面示例 */
+.pro-navbar-demo__frame { position: relative; overflow: hidden; border: 1px solid var(--pro-border); border-radius: 12px; background-color: var(--pro-surface); }
+.pro-navbar-demo__frame--scroll { height: 260px; overflow: auto; scrollbar-width: none; }
+.pro-navbar-demo__frame--scroll::-webkit-scrollbar { display: none; }
+.pro-navbar-demo__content { padding: 16px 24px; }
+.pro-navbar-demo__content p { margin: 0 0 16px; font-size: 14px; line-height: 22px; color: var(--pro-muted); }
+.pro-navbar-demo__mobile { display: flex; flex-direction: column; gap: 2px; padding: 8px; border-top: 1px solid var(--pro-border); background-color: var(--pro-surface); }
+.pro-navbar-demo__mobile-item {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--pro-fg);
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    transform 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.pro-navbar-demo__mobile-item:hover { background-color: var(--pro-soft); }
+.pro-navbar-demo__mobile-item:active { transform: scale(0.98); }
+.pro-navbar-demo__mobile-item:focus-visible { outline: 2px solid var(--pro-primary); outline-offset: -2px; }
+.pro-navbar-demo__search { width: 200px; }

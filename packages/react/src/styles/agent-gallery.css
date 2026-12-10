@@ -1,0 +1,315 @@
+/* Agent UI 展廊（2026-12-10）
+   左侧分类 + story 目录，右侧按公开 Storybook 示例重写。
+   表单规范：卡片 420、字段间 14、Label 14/500/20 → 控件 4px、控件 36 高、
+   灰底无描边；与 Pro Form Elements 的公开 story 对齐。 */
+
+.agent-gallery {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+.agent-gallery__nav {
+  position: sticky;
+  top: 0;
+  box-sizing: border-box;
+  max-height: calc(100vh - 130px);
+  overflow: auto;
+  padding: 16px 14px;
+  border: 1px solid var(--pro-border);
+  border-radius: 16px;
+  background: var(--pro-surface);
+}
+.agent-gallery__nav-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.agent-gallery__nav-head h2 {
+  margin: 2px 0 0;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.agent-gallery__eyebrow {
+  display: block;
+  font-size: 10.5px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pro-muted);
+}
+.agent-gallery__search { width: 100%; }
+.agent-gallery__search [data-slot="input"] { font-size: 13px; }
+.agent-gallery__nav-list { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+.agent-gallery__cat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pro-fg);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.agent-gallery__cat:hover { background: var(--pro-soft); }
+.agent-gallery__cat.is-active { background: var(--pro-soft); }
+.agent-gallery__cat-count {
+  font-size: 10.5px;
+  color: var(--pro-muted);
+  font-variant-numeric: tabular-nums;
+}
+.agent-gallery__stories { display: flex; flex-direction: column; gap: 1px; margin: 2px 0 4px 8px; }
+.agent-gallery__story {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  color: var(--pro-muted);
+  font-size: 12.5px;
+  line-height: 17px;
+  text-decoration: none;
+}
+.agent-gallery__story:hover { background: var(--pro-soft); color: var(--pro-fg); }
+.agent-gallery__story.is-active { background: var(--pro-fg); color: var(--pro-surface); font-weight: 500; }
+.agent-gallery__story-dot {
+  flex: none;
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--pro-border);
+}
+.agent-gallery__story[data-ready="true"] .agent-gallery__story-dot { background: var(--pro-success); }
+.agent-gallery__story.is-active .agent-gallery__story-dot { background: currentColor; opacity: 0.5; }
+.agent-gallery__empty { margin: 10px 8px; font-size: 12px; color: var(--pro-muted); }
+
+/* 舞台 */
+.agent-gallery__stage {
+  min-width: 0;
+  padding: 26px 28px 24px;
+  border: 1px solid var(--pro-border);
+  border-radius: 18px;
+  background: var(--pro-surface);
+}
+.agent-gallery__head { max-width: 720px; }
+.agent-gallery__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.agent-gallery__index {
+  font-size: 11px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--pro-muted);
+}
+.agent-gallery__head h1 {
+  margin: 0 0 6px;
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+.agent-gallery__head p {
+  margin: 0;
+  max-width: 620px;
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--pro-muted);
+}
+.agent-gallery__stage-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 480px;
+  margin-top: 22px;
+  padding: 38px 28px;
+  border-radius: 14px;
+  background-color: var(--pro-bg);
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--pro-border) 34%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--pro-border) 34%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px;
+  overflow: auto;
+}
+.agent-gallery__foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--pro-border);
+}
+.agent-gallery__step {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: var(--pro-fg);
+  text-decoration: none;
+}
+.agent-gallery__step span { font-size: 11px; color: var(--pro-muted); }
+.agent-gallery__step strong { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-gallery__step[aria-disabled="true"] { opacity: 0.35; pointer-events: none; }
+.agent-gallery__step--next { text-align: right; margin-left: auto; }
+
+/* 未复刻占位 */
+.agent-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 380px;
+  text-align: center;
+}
+.agent-placeholder strong { font-size: 15px; font-weight: 600; }
+.agent-placeholder p { margin: 0; font-size: 13px; line-height: 20px; color: var(--pro-muted); }
+
+/* ------------------------------------------------------------------ 表单范式 */
+.agent-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 440px;
+  max-width: 100%;
+  padding: 16px;
+  border-radius: 24px;
+  background: var(--pro-surface);
+  color: var(--pro-fg);
+  box-shadow: var(--pro-shadow);
+  /* Agent UI 表单字段令牌：灰底 + 悬停加深 + 透明描边（对齐公开 story） */
+  --color-field: var(--pro-soft);
+  --color-field-hover: color-mix(in oklab, var(--pro-soft) 90%, var(--pro-fg) 2%);
+  --color-field-focus: var(--pro-soft);
+  --color-field-border: transparent;
+  --color-field-border-hover: color-mix(in oklab, var(--pro-fg) 10%, transparent);
+  --color-field-border-focus: color-mix(in oklab, var(--pro-fg) 22%, transparent);
+  --color-field-foreground: var(--pro-fg);
+  --color-field-placeholder: var(--pro-muted);
+}
+.agent-form--wide { width: 440px; }
+.agent-form--compact { width: 384px; }
+.agent-form__head { display: flex; flex-direction: column; gap: 1px; }
+.agent-form__title { font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: 0; }
+.agent-form__sub { font-size: 12px; line-height: 16px; color: var(--pro-muted); }
+.agent-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.agent-field__label {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+.agent-field__label--split { justify-content: space-between; width: 100%; gap: 8px; }
+.agent-field__desc { font-size: 12px; line-height: 16px; color: var(--pro-muted); }
+.agent-required { color: var(--pro-danger); margin-left: 1px; }
+.agent-value { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--pro-fg); }
+.agent-actions { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+.agent-from {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 14px;
+  font-size: 12.5px;
+  color: var(--pro-muted);
+}
+.agent-from strong { color: var(--pro-fg); font-weight: 500; }
+
+/* 表单控件交给 HeroUI 的 secondary 变体与字段令牌；这里只保证占满一行。 */
+.agent-form .textfield,
+.agent-form .select,
+.agent-form .combo-box,
+.agent-form .number-field,
+.agent-form .date-picker,
+.agent-form .date-range-picker,
+.agent-form .time-field { width: 100%; }
+.agent-form .number-field__increment-button,
+.agent-form .number-field__decrement-button { width: 40px; }
+
+.agent-form .radio,
+.agent-form .checkbox { min-height: 20px; padding: 0; }
+.agent-form .radio [data-slot="label"],
+.agent-form .checkbox [data-slot="label"] {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  color: var(--pro-fg);
+}
+.agent-form .switch { flex: none; }
+.agent-form .button--secondary { color: var(--pro-fg); }
+
+.agent-switch-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.agent-switch-row__text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.agent-switch-row__title { font-size: 14px; line-height: 20px; font-weight: 500; }
+.agent-switch-row__desc { font-size: 12px; line-height: 16px; color: var(--pro-muted); }
+
+.agent-card-stack { display: flex; flex-direction: column; gap: 14px; width: 100%; }
+.agent-tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.agent-selected-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 4px 8px;
+  border-radius: 12px;
+  background: var(--pro-soft);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--pro-fg);
+}
+.agent-selected-tag button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pro-muted);
+  cursor: pointer;
+}
+.agent-segmented { width: fit-content; }
+
+@media (max-width: 1080px) {
+  .agent-gallery { grid-template-columns: 1fr; }
+  .agent-gallery__nav { position: static; max-height: 340px; }
+  .agent-gallery__stage { padding: 22px 20px; }
+}
+@media (max-width: 640px) {
+  .agent-gallery__stage-body { min-height: 360px; padding: 22px 14px; }
+  .agent-form { padding: 16px; }
+  .agent-gallery__head h1 { font-size: 24px; line-height: 30px; }
+}
+/* Toggles：公开示例是 0.1s 背景/文字过渡，按下不缩放 */
+.agent-form .toggle-button {
+  transition: background-color 0.1s cubic-bezier(0, 0, 0.2, 1), color 0.1s;
+}
+.agent-form .toggle-button:active,
+.agent-form .toggle-button[data-pressed="true"] { transform: none; }
+.agent-form .toggle-button[data-selected="true"] {
+  color: color-mix(in oklab, var(--pro-primary) 70%, var(--pro-fg));
+}
+.agent-form > .separator { width: calc(100% + 32px); margin-left: -16px; margin-right: -16px; }
+.agent-form textarea { min-height: 96px; }

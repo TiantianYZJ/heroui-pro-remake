@@ -1,0 +1,112 @@
+/* HeroUI Pro 复刻 · ContextMenu */
+.pro-context-menu__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--pro-border);
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--pro-muted);
+  cursor: default;
+  outline: none;
+  user-select: none;
+  transition:
+    background-color 0.12s ease,
+    border-color 0.12s ease;
+}
+.pro-context-menu__trigger:hover { background-color: color-mix(in oklab, var(--pro-soft) 35%, transparent); }
+.pro-context-menu__trigger:focus-visible { outline: 2px solid var(--pro-primary); outline-offset: 2px; }
+.pro-context-menu__trigger[data-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
+
+.pro-context-menu__popover {
+  position: fixed;
+  z-index: 60;
+  min-width: 133px;
+  padding: 6px;
+  border-radius: 24px;
+  background-color: var(--pro-surface);
+  box-shadow:
+    0 2px 8px rgb(0 0 0 / 0.06),
+    0 12px 32px rgb(0 0 0 / 0.1);
+  animation: pro-context-menu-in 0.15s cubic-bezier(0.23, 1, 0.32, 1);
+  transform-origin: top left;
+}
+@keyframes pro-context-menu-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+.pro-context-menu__menu { display: flex; flex-direction: column; gap: 2px; outline: none; }
+.pro-context-menu__section { display: flex; flex-direction: column; gap: 2px; }
+.pro-context-menu__section-title { padding: 6px 8px 2px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--pro-muted); }
+.pro-context-menu__separator { height: 1px; margin: 4px; background-color: oklch(0.92 0.004 286.32); }
+html[data-color-mode="dark"] .pro-lab .pro-context-menu__separator { background-color: oklch(0.3 0.006 285.9); }
+
+.pro-context-menu__item-wrap { position: relative; }
+.pro-context-menu__item {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 8px;
+  border-radius: 16px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--pro-fg);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease,
+    transform 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.pro-context-menu__item:hover { background-color: var(--pro-soft); }
+.pro-context-menu__item:active { transform: scale(0.98); }
+.pro-context-menu__item:focus-visible { outline: 2px solid var(--pro-primary); outline-offset: -2px; background-color: var(--pro-soft); }
+.pro-context-menu__item[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
+.pro-context-menu__item[data-danger="true"] { color: var(--pro-danger); }
+.pro-context-menu__item-label { flex: 1; min-width: 0; overflow: hidden; font-weight: 500; text-overflow: ellipsis; }
+.pro-context-menu__item-icon { display: inline-flex; flex: none; width: 16px; height: 16px; color: var(--pro-muted); }
+.pro-context-menu__check { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 16px; height: 16px; color: var(--pro-fg); }
+.pro-context-menu__kbd {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--pro-border);
+  border-radius: 6px;
+  background-color: var(--pro-surface-secondary);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--pro-muted);
+}
+.pro-context-menu__chevron { display: inline-flex; flex: none; align-items: center; color: var(--pro-muted); }
+.pro-context-menu__submenu {
+  position: absolute;
+  left: calc(100% + 4px);
+  top: -6px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 160px;
+  padding: 6px;
+  border-radius: 24px;
+  background-color: var(--pro-surface);
+  box-shadow:
+    0 2px 8px rgb(0 0 0 / 0.06),
+    0 12px 32px rgb(0 0 0 / 0.1);
+  animation: pro-context-menu-in 0.15s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* 页面示例 */
+.pro-context-menu-demo__row { display: flex; align-items: center; gap: 12px; }
+.pro-context-menu-demo__state { font-size: 12px; line-height: 16px; color: var(--pro-muted); }

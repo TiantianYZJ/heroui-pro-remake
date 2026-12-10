@@ -1,0 +1,457 @@
+/* HeroUI Pro 复刻 · ChainOfThought（数值来自官方 Storybook 计算样式） */
+/* 作用域：.pro-chain-of-thought*，不与他人共用选择器 */
+
+/* ---------- 页面示例外壳 ---------- */
+.pro-chain-of-thought { width: 100%; min-width: 0; color: var(--pro-fg); }
+.pro-chain-of-thought-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 8px;
+}
+.pro-chain-of-thought-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 768px;
+  margin: 0 auto;
+}
+.pro-chain-of-thought-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 768px;
+  margin: 0 auto;
+}
+
+/* ---------- 折叠块（disclosure / reasoning） ---------- */
+/* 官方实测：disclosure 根 14·400·20；heading 是 flex */
+.pro-chain-of-thought-disclosure {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+}
+.pro-chain-of-thought-heading {
+  display: flex;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+/* 官方：min-height 32 / padding 0 8 / margin-left -8 / gap 8 / radius 10 / display flex */
+.pro-chain-of-thought-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  max-width: calc(100% + 8px);
+  margin: 0 0 0 -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--pro-muted);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    color 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.pro-chain-of-thought-trigger:hover {
+  background: color-mix(in oklab, var(--pro-soft) 60%, transparent);
+  color: var(--pro-fg);
+}
+.pro-chain-of-thought-trigger:active {
+  background: color-mix(in oklab, var(--pro-fg) 9%, transparent);
+}
+.pro-chain-of-thought-trigger:focus-visible {
+  outline: 2px solid var(--pro-primary);
+  outline-offset: 2px;
+}
+
+.pro-chain-of-thought-label {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  /* 官方实测：label 只过渡 opacity .15s cubic-bezier(.23,1,.32,1) */
+  transition: opacity 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.pro-chain-of-thought-duration {
+  color: var(--pro-fg);
+  font-weight: 500;
+}
+
+/* 展开箭头：14×14，展开时旋转 180°，.25s */
+.pro-chain-of-thought-indicator {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--pro-muted);
+  transition: transform 250ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.pro-chain-of-thought-disclosure[data-expanded="true"] .pro-chain-of-thought-indicator {
+  transform: rotate(180deg);
+}
+
+/* 面板：高度 .2s（官方同款缓动）+ 透明度 .2s */
+.pro-chain-of-thought-content {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  overflow: clip;
+  transition:
+    grid-template-rows 200ms cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    opacity 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+.pro-chain-of-thought-content[data-expanded="false"] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.pro-chain-of-thought-body {
+  min-height: 0;
+  padding-top: 8px;
+}
+.pro-chain-of-thought-body-inner {
+  overflow: hidden;
+}
+.pro-chain-of-thought-reasoning {
+  color: var(--pro-muted);
+}
+.pro-chain-of-thought-text {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--pro-muted);
+  white-space: pre-wrap;
+}
+
+/* ---------- 九宫格 loader（16×16，0.64s 波浪） ---------- */
+.pro-chain-of-thought-loader {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 16px;
+  height: 16px;
+  overflow: clip;
+  color: var(--pro-primary);
+  /* 官方实测：loader 过渡 opacity / width / margin-inline-end .15s cubic-bezier(.23,1,.32,1) */
+  transition:
+    opacity 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    width 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    margin-inline-end 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.pro-chain-of-thought-loader svg {
+  display: block;
+}
+.pro-chain-of-thought-loader-cell {
+  animation: pro-chain-of-thought-grid 640ms ease infinite;
+  animation-delay: var(--pro-cot-delay, 0ms);
+}
+@keyframes pro-chain-of-thought-grid {
+  0%,
+  100% {
+    opacity: 0.12;
+  }
+  20% {
+    opacity: 0.58;
+  }
+  55% {
+    opacity: 0.12;
+  }
+}
+
+/* ---------- 微光标签（原文 45% + 光带扫过，2.5s） ---------- */
+.pro-chain-of-thought-shimmer {
+  --pro-cot-spread: 4ch;
+  position: relative;
+  display: inline-block;
+  width: fit-content;
+  color: inherit;
+}
+.pro-chain-of-thought-shimmer-text {
+  display: inherit;
+  color: color-mix(in oklab, currentColor 45%, transparent);
+}
+.pro-chain-of-thought-shimmer-highlight {
+  position: absolute;
+  inset: 0;
+  display: inherit;
+  pointer-events: none;
+  overflow: clip;
+  contain: strict;
+  color: inherit;
+  -webkit-text-fill-color: transparent;
+  mask-image: linear-gradient(#fff, #fff);
+  mask-clip: text;
+}
+@supports (-webkit-mask-clip: text) {
+  .pro-chain-of-thought-shimmer-highlight {
+    mask-image: linear-gradient(#fff, #fff);
+    -webkit-mask-clip: text;
+    mask-clip: text;
+  }
+}
+@supports ((-webkit-mask-image: -moz-element(#a)) or (mask-image: -moz-element(#a))) {
+  .pro-chain-of-thought-shimmer-highlight {
+    -webkit-mask-image: var(--pro-cot-mask);
+    mask-image: var(--pro-cot-mask);
+  }
+}
+.pro-chain-of-thought-shimmer-highlight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent calc(50% - var(--pro-cot-spread)),
+    currentColor 50%,
+    transparent calc(50% + var(--pro-cot-spread))
+  );
+  will-change: transform;
+  animation: pro-chain-of-thought-shimmer 2500ms linear infinite;
+}
+@keyframes pro-chain-of-thought-shimmer {
+  0% {
+    translate: -100%;
+  }
+  100% {
+    translate: 100%;
+  }
+}
+
+/* ---------- 步骤列表 ---------- */
+.pro-chain-of-thought-steps {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pro-chain-of-thought-step {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+}
+.pro-chain-of-thought-step-indicator {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 20px;
+  flex: none;
+}
+/* 连接线：完成/失败实线 26%，进行中/未开始/已中断虚线 45% */
+.pro-chain-of-thought-step-indicator::after {
+  content: "";
+  display: block;
+  flex: 1 1 auto;
+  width: 1px;
+  border-left: 1px solid color-mix(in oklab, var(--pro-muted) 26%, transparent);
+  transition: border-color 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.pro-chain-of-thought-step[data-status="active"] .pro-chain-of-thought-step-indicator::after,
+.pro-chain-of-thought-step[data-status="pending"] .pro-chain-of-thought-step-indicator::after,
+.pro-chain-of-thought-step[data-status="interrupted"] .pro-chain-of-thought-step-indicator::after {
+  border-left: 1px dashed color-mix(in oklab, var(--pro-muted) 45%, transparent);
+}
+.pro-chain-of-thought-step:last-child .pro-chain-of-thought-step-indicator::after {
+  display: none;
+}
+
+.pro-chain-of-thought-step-mark {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+/* 所有状态图标叠在同一个格子里，仅当前状态 opacity 1（.15s） */
+.pro-chain-of-thought-step-glyph {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  opacity: 0;
+  transition: opacity 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.pro-chain-of-thought-step-glyph--none {
+  width: 6px;
+  height: 6px;
+}
+.pro-chain-of-thought-step-glyph--complete,
+.pro-chain-of-thought-step-glyph--error,
+.pro-chain-of-thought-step-glyph--interrupted {
+  width: 18px;
+  height: 18px;
+  background: color-mix(in oklab, var(--pro-fg) 7%, transparent);
+}
+.pro-chain-of-thought-step-glyph--interrupted {
+  background: color-mix(in oklab, var(--pro-muted) 12%, transparent);
+}
+.pro-chain-of-thought-step-glyph--active {
+  width: 20px;
+  height: 20px;
+  background: color-mix(in oklab, var(--pro-primary) 15%, transparent);
+}
+.pro-chain-of-thought-step-glyph--pending {
+  width: 18px;
+  height: 18px;
+  overflow: hidden;
+  color: var(--pro-muted);
+}
+.pro-chain-of-thought-step[data-status="complete"] .pro-chain-of-thought-step-glyph--complete,
+.pro-chain-of-thought-step[data-status="error"] .pro-chain-of-thought-step-glyph--error,
+.pro-chain-of-thought-step[data-status="active"] .pro-chain-of-thought-step-glyph--active,
+.pro-chain-of-thought-step[data-status="interrupted"] .pro-chain-of-thought-step-glyph--interrupted,
+.pro-chain-of-thought-step[data-status="pending"] .pro-chain-of-thought-step-glyph--pending {
+  opacity: 1;
+}
+
+/* 完成勾：10×10，1.5 描边、圆头；灰色 */
+.pro-chain-of-thought-step-check {
+  width: 10px;
+  height: 10px;
+  color: var(--pro-muted);
+}
+.pro-chain-of-thought-step-check path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* 失败叉：危险色 */
+.pro-chain-of-thought-step-cross {
+  width: 10px;
+  height: 10px;
+  color: var(--pro-danger);
+}
+.pro-chain-of-thought-step-cross path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* 未开始：虚线圆环 r6.25 / pathLength 20 / 1.25 描边 */
+.pro-chain-of-thought-step-glyph--pending circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.25;
+  stroke-dasharray: 1;
+}
+/* 已中断：12% 圆底 + 6×6 方块 */
+.pro-chain-of-thought-step-glyph--interrupted::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--pro-muted);
+}
+
+/* 进行中：20×20 圆底内 12×12 旋转圆环（官方 24s 转 30 圈） */
+.pro-chain-of-thought-ring {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+  color: var(--pro-primary);
+}
+.pro-chain-of-thought-ring svg {
+  width: 12px;
+  height: 12px;
+  display: block;
+  transform-origin: center;
+  animation: pro-chain-of-thought-spin 24000ms linear infinite;
+}
+.pro-chain-of-thought-ring-track {
+  opacity: 0.2;
+}
+@keyframes pro-chain-of-thought-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(10800deg);
+  }
+}
+
+/* 步骤正文：非末行留 16px 给连接线；标题/描述排版按官方 */
+.pro-chain-of-thought-step-body {
+  flex: 1;
+  min-width: 0;
+  padding-bottom: 16px;
+}
+.pro-chain-of-thought-step:last-child .pro-chain-of-thought-step-body {
+  padding-bottom: 0;
+}
+.pro-chain-of-thought-step-title {
+  font-size: 14px;
+  line-height: 20px;
+  color: color-mix(in oklab, var(--pro-fg) 86%, transparent);
+  transition: color 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.pro-chain-of-thought-step[data-status="error"] .pro-chain-of-thought-step-title {
+  color: var(--pro-fg);
+}
+.pro-chain-of-thought-step[data-status="active"] .pro-chain-of-thought-step-title {
+  color: var(--pro-fg);
+  font-weight: 500;
+}
+.pro-chain-of-thought-step[data-status="pending"] .pro-chain-of-thought-step-title {
+  color: color-mix(in oklab, var(--pro-muted) 80%, transparent);
+}
+.pro-chain-of-thought-step[data-status="interrupted"] .pro-chain-of-thought-step-title {
+  color: var(--pro-muted);
+}
+.pro-chain-of-thought-step-description {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--pro-muted);
+}
+
+/* 仅供读屏 */
+.pro-chain-of-thought-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pro-chain-of-thought-loader-cell,
+  .pro-chain-of-thought-ring svg,
+  .pro-chain-of-thought-shimmer-highlight::after {
+    animation: none;
+  }
+  .pro-chain-of-thought-shimmer-highlight {
+    display: none;
+  }
+  .pro-chain-of-thought-shimmer-text {
+    color: currentColor;
+  }
+  .pro-chain-of-thought-content {
+    transition: none;
+  }
+}

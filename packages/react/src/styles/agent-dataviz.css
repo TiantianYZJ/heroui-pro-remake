@@ -1,0 +1,358 @@
+/* Agent UI · Data Visualization（2026-12-10）
+   与公开 story 对齐：图表卡 520 宽、内距 20、圆角 16、无描边轻投影；
+   标题 14/500、副标题 12 muted；数值 24/650；KPI/指标卡用二级表面；
+   表格用细行分隔，不画重边框。 */
+
+.agent-chart-card {
+  box-sizing: border-box;
+  width: 520px;
+  max-width: 100%;
+  padding: 20px 20px 14px;
+  border: 1px solid color-mix(in oklab, var(--pro-border) 55%, transparent);
+  border-radius: 16px;
+  background: var(--pro-surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.04);
+  color: var(--pro-fg);
+}
+.agent-chart-card--narrow { width: 320px; }
+.agent-chart-card--wide { width: 720px; }
+.agent-chart-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.agent-chart-card__title { font-size: 14px; line-height: 20px; font-weight: 500; }
+.agent-chart-card__sub { margin-top: 1px; font-size: 12px; line-height: 17px; color: var(--pro-muted); }
+.agent-chart-card__menu {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin: -2px -4px 0 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--pro-muted);
+  cursor: pointer;
+}
+.agent-chart-card__menu:hover { background: var(--pro-soft); }
+.agent-chart-card__value-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.agent-chart-card__value {
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.agent-chart-card__delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: var(--pro-soft);
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--pro-fg);
+}
+.agent-chart-card__delta[data-dir] { color: var(--pro-fg); }
+.agent-chart-card__period { margin-left: auto; font-size: 12px; color: var(--pro-muted); }
+.agent-chart-card__ranges {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--pro-muted);
+}
+.agent-chart-card__range { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.agent-chart-card__range.is-active { color: var(--pro-primary); font-weight: 600; }
+.agent-chart-card__plot { margin-top: 10px; }
+.agent-chart-card__legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: var(--pro-muted);
+}
+.agent-chart-card__legend span { display: inline-flex; align-items: center; gap: 5px; }
+.agent-chart-card__dot { width: 7px; height: 7px; border-radius: 999px; }
+
+.agent-chart-canvas { width: 100%; height: 100%; }
+
+/* KPI（纵向满宽卡） */
+.agent-kpi-section { width: 100%; max-width: 520px; }
+.agent-kpi-section__head { margin-bottom: 12px; }
+.agent-kpi-section__title { font-size: 14px; line-height: 20px; font-weight: 500; }
+.agent-kpi-section__sub { font-size: 12px; line-height: 17px; color: var(--pro-muted); }
+.agent-kpi-list { display: flex; flex-direction: column; gap: 8px; }
+.agent-kpi-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--pro-soft);
+}
+.agent-kpi-card__label { font-size: 12.5px; line-height: 17px; color: var(--pro-muted); }
+.agent-kpi-card__value {
+  margin-top: 4px;
+  font-size: 24px;
+  line-height: 29px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.agent-kpi-card__trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--pro-muted);
+}
+.agent-kpi-card__trend[data-dir="up"] { color: var(--pro-success); }
+.agent-kpi-card__trend[data-dir="down"] { color: var(--pro-danger); }
+.agent-kpi-card__spark { align-self: center; }
+.agent-kpi-card__icon {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  display: inline-flex;
+  color: var(--pro-primary);
+}
+
+/* 指标卡（2 列 / 4 列） */
+.agent-metrics { width: 100%; max-width: 520px; }
+.agent-metrics--wide { max-width: 760px; }
+.agent-metrics__head { margin-bottom: 12px; }
+.agent-metrics__title { font-size: 14px; line-height: 20px; font-weight: 500; }
+.agent-metrics__sub { font-size: 12px; line-height: 17px; color: var(--pro-muted); }
+.agent-metrics__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.agent-metrics--wide .agent-metrics__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.agent-metric-card {
+  position: relative;
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--pro-soft);
+}
+.agent-metric-card__label { font-size: 12.5px; line-height: 17px; color: var(--pro-muted); }
+.agent-metric-card__value {
+  margin-top: 4px;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.agent-metric-card__trend { display: inline-flex; align-items: center; gap: 3px; margin-top: 2px; font-size: 11.5px; color: var(--pro-muted); }
+.agent-metric-card__trend[data-dir="up"] { color: var(--pro-success); }
+.agent-metric-card__trend[data-dir="down"] { color: var(--pro-danger); }
+.agent-metric-card__icon { position: absolute; top: 12px; right: 14px; display: inline-flex; color: var(--pro-primary); }
+
+/* 窄指标卡（财务三连） */
+.agent-metrics--narrow { max-width: 360px; }
+.agent-metrics--narrow .agent-metrics__grid { grid-template-columns: 1fr; }
+
+/* 仪表列表 */
+.agent-meter-card {
+  width: 520px;
+  max-width: 100%;
+  padding: 20px;
+  border: 1px solid color-mix(in oklab, var(--pro-border) 55%, transparent);
+  border-radius: 16px;
+  background: var(--pro-surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.04);
+}
+.agent-meter-card__title { font-size: 14px; line-height: 20px; font-weight: 500; }
+.agent-meter-card__sub { font-size: 12px; line-height: 17px; color: var(--pro-muted); }
+.agent-meter-list { display: flex; flex-direction: column; gap: 14px; margin-top: 16px; }
+.agent-meter__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; line-height: 19px; }
+.agent-meter__value { color: var(--pro-muted); font-variant-numeric: tabular-nums; }
+.agent-meter__track { height: 4px; margin-top: 5px; border-radius: 999px; background: var(--pro-soft); overflow: hidden; }
+.agent-meter__fill { height: 100%; border-radius: 999px; }
+.agent-meter__desc { margin-top: 4px; font-size: 11.5px; line-height: 16px; color: var(--pro-muted); }
+
+/* 热力图（CSS 圆角格子，ECharts heatmap 做不出圆角） */
+.agent-heatmap-card {
+  width: 520px;
+  max-width: 100%;
+  padding: 20px;
+  border: 1px solid color-mix(in oklab, var(--pro-border) 55%, transparent);
+  border-radius: 16px;
+  background: var(--pro-surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.04);
+}
+.agent-heatmap { display: grid; grid-template-columns: 34px repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 16px; align-items: center; }
+.agent-heatmap__label { font-size: 11px; color: var(--pro-muted); }
+.agent-heatmap__cell { height: 42px; border-radius: 8px; }
+.agent-heatmap__x { font-size: 10.5px; color: var(--pro-muted); text-align: center; }
+.agent-heatmap__scale { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 14px; font-size: 12px; font-weight: 600; }
+.agent-heatmap__gradient { width: 160px; height: 4px; border-radius: 999px; background: linear-gradient(90deg, #dbeafe, #0a84ff); }
+.agent-heatmap__scale span:last-child { color: var(--pro-fg); }
+
+/* 表格卡 */
+.agent-table-card {
+  width: 100%;
+  max-width: 760px;
+  padding: 20px;
+  border: 1px solid color-mix(in oklab, var(--pro-border) 55%, transparent);
+  border-radius: 16px;
+  background: var(--pro-surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.04);
+}
+.agent-table-card--secondary { background: var(--pro-soft); border-color: transparent; box-shadow: none; }
+.agent-table-card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.agent-table-card__title { font-size: 14px; line-height: 20px; font-weight: 500; }
+.agent-table-card__sub { font-size: 12px; line-height: 17px; color: var(--pro-muted); }
+.agent-table-card__toolbar { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.agent-table-card__search { width: 220px; }
+.agent-table { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: 12.5px; }
+.agent-table th {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--pro-border);
+  color: var(--pro-muted);
+  font-size: 11px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+.agent-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid color-mix(in oklab, var(--pro-border) 65%, transparent);
+  color: var(--pro-fg);
+  white-space: nowrap;
+}
+.agent-table tr:last-child td { border-bottom: 0; }
+.agent-table td.num, .agent-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.agent-table__tone-up { color: var(--pro-success); }
+.agent-table__tone-down { color: var(--pro-danger); }
+.agent-table__empty { padding: 42px 0; text-align: center; color: var(--pro-muted); font-size: 12.5px; }
+
+/* 对比列表 */
+.agent-compare-card {
+  width: 520px;
+  max-width: 100%;
+  padding: 20px;
+  border: 1px solid color-mix(in oklab, var(--pro-border) 55%, transparent);
+  border-radius: 16px;
+  background: var(--pro-surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.04);
+}
+.agent-compare { display: flex; flex-direction: column; gap: 14px; margin-top: 16px; }
+.agent-compare__row { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: center; font-size: 12.5px; }
+.agent-compare__rank { color: var(--pro-muted); font-variant-numeric: tabular-nums; }
+.agent-compare__name { min-width: 0; }
+.agent-compare__bar { grid-column: 2 / 4; height: 5px; border-radius: 999px; background: var(--pro-soft); overflow: hidden; }
+.agent-compare__fill { height: 100%; border-radius: 999px; background: var(--pro-primary); }
+.agent-compare__value { font-variant-numeric: tabular-nums; color: var(--pro-muted); }
+
+/* 组合仪表盘 */
+.agent-dashboard { width: 100%; max-width: 760px; display: flex; flex-direction: column; gap: 16px; }
+.agent-dashboard__head { display: flex; flex-direction: column; gap: 1px; }
+.agent-dashboard__title { font-size: 14px; line-height: 20px; font-weight: 500; }
+.agent-dashboard__sub { font-size: 12px; line-height: 17px; color: var(--pro-muted); }
+.agent-dashboard__kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.agent-dashboard__kpi { padding: 14px 16px; border-radius: 16px; background: var(--pro-soft); }
+.agent-dashboard__kpi span { font-size: 12.5px; color: var(--pro-muted); }
+.agent-dashboard__kpi strong { display: block; margin-top: 2px; font-size: 24px; line-height: 30px; font-weight: 650; letter-spacing: -0.03em; }
+.agent-dashboard__kpi em { display: inline-flex; align-items: center; gap: 3px; margin-top: 2px; font-size: 11.5px; font-style: normal; color: var(--pro-muted); }
+.agent-dashboard__kpi em[data-dir="up"] { color: var(--pro-success); }
+.agent-dashboard__kpi em[data-dir="down"] { color: var(--pro-danger); }
+.agent-dashboard__chart {
+  padding: 18px 18px 14px;
+  border: 1px solid color-mix(in oklab, var(--pro-border) 55%, transparent);
+  border-radius: 16px;
+  background: var(--pro-surface);
+}
+.agent-dashboard__split { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.agent-dashboard__mini-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+.agent-dashboard__mini-table th { padding: 7px 8px; border-bottom: 1px solid var(--pro-border); color: var(--pro-muted); font-size: 10.5px; font-weight: 500; text-align: left; }
+.agent-dashboard__mini-table td { padding: 8px; border-bottom: 1px solid color-mix(in oklab, var(--pro-border) 65%, transparent); }
+.agent-dashboard__mini-table tr:last-child td { border-bottom: 0; }
+
+/* 路线指标 */
+.agent-route-card { width: 520px; max-width: 100%; padding: 20px; border-radius: 16px; background: var(--pro-surface); border: 1px solid color-mix(in oklab, var(--pro-border) 55%, transparent); box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 8px 24px rgb(0 0 0 / .04); }
+.agent-route { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+.agent-route__row { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding-bottom: 12px; border-bottom: 1px solid color-mix(in oklab, var(--pro-border) 65%, transparent); }
+.agent-route__row:last-child { border-bottom: 0; padding-bottom: 0; }
+.agent-route__name { font-size: 13px; font-weight: 500; }
+.agent-route__meta { font-size: 11.5px; color: var(--pro-muted); }
+.agent-route__value { text-align: right; font-size: 14px; font-variant-numeric: tabular-nums; }
+.agent-route__value small { display: block; font-size: 11px; color: var(--pro-muted); }
+
+@media (max-width: 640px) {
+  .agent-chart-card, .agent-meter-card, .agent-heatmap-card, .agent-compare-card, .agent-route-card { width: 100%; padding: 16px; }
+  .agent-metrics--wide .agent-metrics__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .agent-dashboard__split { grid-template-columns: 1fr; }
+  .agent-kpi-card { grid-template-columns: minmax(0, 1fr) 110px; }
+}
+/* 漏斗底部图例（两列：名称 + 数值） */
+.agent-funnel-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 18px;
+  margin-top: 4px;
+  font-size: 11.5px;
+}
+.agent-funnel-legend span {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.agent-funnel-legend i { width: 7px; height: 7px; border-radius: 999px; }
+.agent-funnel-legend em { font-style: normal; color: var(--pro-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-funnel-legend strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* 径向环 */
+.agent-radial { display: flex; align-items: center; justify-content: space-between; gap: 18px; height: 100%; }
+.agent-radial__stats { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.agent-radial__stats div { display: flex; flex-direction: column; gap: 1px; }
+.agent-radial__stats span { font-size: 11.5px; color: var(--pro-muted); }
+.agent-radial__stats strong { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.agent-radial__svg { flex: none; width: 180px; height: 180px; }
+
+/* 线性仪表 */
+.agent-linear-gauge { display: flex; flex-direction: column; justify-content: center; height: 100%; gap: 8px; }
+.agent-linear-gauge__value { font-size: 28px; line-height: 34px; font-weight: 650; letter-spacing: -0.03em; }
+.agent-linear-gauge__track { height: 8px; border-radius: 999px; background: var(--pro-soft); overflow: hidden; }
+.agent-linear-gauge__fill { height: 100%; border-radius: 999px; background: var(--pro-primary); }
+.agent-linear-gauge__scale { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--pro-muted); }
+
+@media (max-width: 640px) {
+  .agent-funnel-legend { grid-template-columns: 1fr; }
+  .agent-radial { flex-direction: column; }
+}
+
+/* 交互元素的 hover / 按下微动效（用户硬性标准） */
+.agent-chart-card__menu,
+.agent-chart-card__range,
+.agent-table tbody tr,
+.agent-compare__row,
+.agent-kpi-card,
+.agent-metric-card { transition: background .15s ease, color .15s ease, transform .15s ease, border-color .15s ease; }
+.agent-chart-card__menu:hover { background: var(--pro-soft); }
+.agent-chart-card__menu:active { transform: scale(.92); }
+.agent-chart-card__range:hover { color: var(--pro-fg); }
+.agent-chart-card__range:active { transform: scale(.96); }
+.agent-table tbody tr:hover { background: color-mix(in oklab, var(--pro-soft) 55%, transparent); }
+.agent-table-card__search { transition: border-color .15s ease, box-shadow .15s ease; }
+.agent-table-card__search:focus { outline: none; border-color: var(--pro-primary); box-shadow: 0 0 0 3px color-mix(in oklab, var(--pro-primary) 16%, transparent); }
+.agent-compare__row:hover .agent-compare__fill { filter: brightness(1.06); }
+.agent-kpi-card:hover, .agent-metric-card:hover { background: color-mix(in oklab, var(--pro-soft) 86%, var(--pro-border)); }

@@ -1,0 +1,190 @@
+/* HeroUI Pro 复刻 · HoloCard（数值全部来自官方 Storybook 计算样式实测） */
+.pro-holo-card {
+  --holo-x: 50%;
+  --holo-y: 50%;
+  --holo-opacity: 0;
+  --holo-radius: 220px;
+  position: relative;
+  display: grid;
+  perspective: 600px;
+  transform-style: preserve-3d;
+  touch-action: pan-y pinch-zoom;
+}
+.pro-holo-card__rotator {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: transform;
+}
+/* 指针在卡片上时直接跟随，离开后回正 */
+.pro-holo-card[data-active="true"] .pro-holo-card__rotator { transition: none; }
+.pro-holo-card[data-static="true"] .pro-holo-card__rotator { transition: none; transform: none; }
+/* 不倾斜的卡：整个摘掉 3D 上下文（perspective / preserve-3d），只留光标高光。
+   保留 3D 时第二排卡片在部分环境下会被投影错位（surface 跑到卡外），而且每次指针移动都要重算 3D 层。 */
+.pro-holo-card[data-tilt="false"] { perspective: none; transform-style: flat; }
+.pro-holo-card[data-tilt="false"] .pro-holo-card__rotator {
+  transform: none !important;
+  transition: none;
+  will-change: auto;
+}
+
+/* 官方实测：frame 完全透明（无边框 / 无底色 / 无阴影 / 无圆角），只负责 overflow clip */
+.pro-holo-card__frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: clip;
+}
+
+/* surface：四周各内收 36，圆角 20；官方静息时两层 box-shadow 颜色为全透明，transition box-shadow .15s */
+.pro-holo-card__surface {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 1;
+  overflow: clip;
+  border-radius: 20px;
+  transform: translate(-50%, -50%);
+  box-shadow:
+    0 4px 16px rgb(0 0 0 / calc(var(--holo-opacity) * 0.28)),
+    0 12px 32px rgb(0 0 0 / calc(var(--holo-opacity) * 0.28));
+  transition: box-shadow 0.15s;
+}
+.pro-holo-card__inset {
+  position: absolute;
+  inset: 8px;
+  z-index: 1;
+  overflow: clip;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+  pointer-events: none;
+}
+
+/* 全息图案：115° 彩虹重复渐变（7 个色标到 18px）+ 90° 细竖纹，overlay，静息恒为 0.1 */
+.pro-holo-card__pattern {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: 20px;
+  background:
+    repeating-linear-gradient(
+      115deg,
+      rgba(255, 119, 115, 0.85) 0px,
+      rgba(255, 237, 95, 0.85) 3px,
+      rgba(168, 255, 95, 0.85) 6px,
+      rgba(131, 255, 247, 0.85) 9px,
+      rgba(120, 148, 255, 0.85) 12px,
+      rgba(216, 117, 255, 0.85) 15px,
+      rgba(255, 119, 115, 0.85) 18px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.4) 0px,
+      rgba(0, 0, 0, 0.4) 1px,
+      rgba(0, 0, 0, 0) 1px,
+      rgba(0, 0, 0, 0) 3px
+    );
+  mix-blend-mode: overlay;
+  opacity: 0.1;
+  pointer-events: none;
+}
+.pro-holo-card__pattern[data-pattern="dots"] { background: radial-gradient(rgba(255, 255, 255, 0.7) 1px, transparent 1.5px); background-size: 8px 8px; }
+.pro-holo-card__pattern[data-pattern="lines"] { background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.5) 0 1px, transparent 1px 6px); }
+
+/* 官方 shine 层：color-dodge + 提亮滤镜，静息 opacity 0（= --holo-card-opacity） */
+.pro-holo-card__shine {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  overflow: hidden;
+  border-radius: 20px;
+  opacity: var(--holo-opacity);
+  /* 离开卡片时淡出而不是瞬间消失（2026-12-07 用户：移开立刻复位、没有任何动画） */
+  transition: opacity 0.35s var(--ease-out, ease);
+  mix-blend-mode: color-dodge;
+  filter: brightness(1.25) contrast(1.1) saturate(1.2);
+  pointer-events: none;
+  /* 高光只跟随指针：局部光斑而不是整卡彩虹（整卡铺满时条纹会盖住内容）；半径可由调用方放大 */
+  -webkit-mask-image: radial-gradient(
+    var(--holo-radius) circle at var(--holo-x) var(--holo-y),
+    #000 0%,
+    rgba(0, 0, 0, 0.55) 45%,
+    transparent 72%
+  );
+  mask-image: radial-gradient(
+    var(--holo-radius) circle at var(--holo-x) var(--holo-y),
+    #000 0%,
+    rgba(0, 0, 0, 0.55) 45%,
+    transparent 72%
+  );
+}
+.pro-holo-card__shine-pattern {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: 20px;
+  opacity: 0.55;
+  mix-blend-mode: soft-light;
+  background:
+    repeating-linear-gradient(
+      115deg,
+      rgba(255, 119, 115, 0.85) 0px,
+      rgba(255, 237, 95, 0.85) 3px,
+      rgba(168, 255, 95, 0.85) 6px,
+      rgba(131, 255, 247, 0.85) 9px,
+      rgba(120, 148, 255, 0.85) 12px,
+      rgba(216, 117, 255, 0.85) 15px,
+      rgba(255, 119, 115, 0.85) 18px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.4) 0px,
+      rgba(0, 0, 0, 0.4) 1px,
+      rgba(0, 0, 0, 0) 1px,
+      rgba(0, 0, 0, 0) 3px
+    );
+}
+
+.pro-holo-card__content {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 24px;
+  color: #fff;
+  text-align: center;
+}
+.pro-holo-card__title { font-size: 30px; line-height: 36px; font-weight: 700; }
+.pro-holo-card__hint { font-size: 10px; line-height: 15px; font-weight: 500; letter-spacing: 1px; text-transform: uppercase; color: rgba(255, 255, 255, 0.4); }
+.pro-holo-card__index { font-size: 28px; line-height: 36px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* 会员卡 / 信用卡版式 */
+.pro-holo-card__membership,
+.pro-holo-card__credit { display: flex; flex-direction: column; justify-content: space-between; width: 100%; height: 100%; text-align: left; }
+.pro-holo-card__brand { font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.pro-holo-card__number { font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: 0.12em; font-variant-numeric: tabular-nums; }
+.pro-holo-card__meta { font-size: 12px; line-height: 16px; color: rgba(255, 255, 255, 0.6); }
+.pro-holo-card__chip { width: 40px; height: 30px; border-radius: 6px; background: linear-gradient(135deg, oklch(0.85 0.1 90), oklch(0.7 0.12 70)); }
+
+/* 页面示例 */
+.pro-holo-card-demo__row { display: flex; flex-wrap: wrap; gap: 24px; }
+.pro-holo-card-demo__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 20px; justify-items: center; max-width: 640px; }
+
+/* soft 高光：去掉彩虹条纹与细竖纹（老电视雪花感），只留一片柔光 */
+.pro-holo-card__shine-pattern[data-shine="soft"] {
+  opacity: 1;
+  mix-blend-mode: normal;
+  background: radial-gradient(
+    120% 90% at var(--holo-x) var(--holo-y),
+    rgba(255, 255, 255, 0.5) 0%,
+    rgba(255, 255, 255, 0.16) 42%,
+    transparent 72%
+  );
+}

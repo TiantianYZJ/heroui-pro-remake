@@ -1,0 +1,149 @@
+/* HeroUI Pro 复刻 · Map */
+.pro-map {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--pro-border);
+  border-radius: 8px;
+  background-color: var(--pro-surface-secondary);
+}
+.pro-map:fullscreen { border-radius: 0; }
+.pro-map__canvas { position: absolute; inset: 0; background-color: var(--pro-soft); }
+
+/* 加载圈：官方是 20px 的 spinner--sm */
+.pro-map__loader { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background-color: color-mix(in oklab, var(--pro-surface) 70%, transparent); }
+.pro-map__spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid color-mix(in oklab, var(--pro-fg) 20%, transparent);
+  border-top-color: var(--pro-fg);
+  border-radius: 999px;
+  animation: pro-map-spin 0.7s linear infinite;
+}
+@keyframes pro-map-spin { to { transform: rotate(360deg); } }
+.pro-map__fallback {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 6;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background-color: var(--pro-surface);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--pro-muted);
+  transform: translate(-50%, -50%);
+}
+
+/* 标记：官方 16×16 圆点；有文字时是胶囊 */
+.pro-map__marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background-color: #3b82f6;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 12px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.pro-map__marker:hover { transform: scale(1.2); }
+.pro-map__marker:focus-visible { outline: 2px solid var(--pro-primary); outline-offset: 2px; }
+.pro-map__marker[data-tone="success"] { background-color: #22c55e; }
+.pro-map__marker[data-tone="warning"] { background-color: #f59e0b; }
+.pro-map__marker[data-tone="danger"] { background-color: #ef4444; }
+.pro-map__marker:not(:empty) { height: 22px; padding: 0 8px; font-size: 12px; line-height: 16px; }
+.pro-map__marker[data-pulse="true"] { animation: pro-map-pulse 1.6s ease-out infinite; }
+@keyframes pro-map-pulse {
+  0% { box-shadow: 0 0 0 0 rgb(239 68 68 / 0.5); }
+  100% { box-shadow: 0 0 0 10px rgb(239 68 68 / 0); }
+}
+
+/* 弹层：官方 153×88 */
+.pro-map__popup-wrap .maplibregl-popup-content {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background-color: var(--pro-surface);
+  box-shadow:
+    0 2px 8px rgb(0 0 0 / 0.08),
+    0 12px 32px rgb(0 0 0 / 0.12);
+  color: var(--pro-fg);
+}
+.pro-map__popup-wrap .maplibregl-popup-close-button { color: var(--pro-muted); font-size: 16px; }
+.pro-map__popup-wrap .maplibregl-popup-tip { border-top-color: var(--pro-surface); }
+.pro-map__popup { display: flex; flex-direction: column; gap: 2px; min-width: 120px; padding-right: 16px; }
+.pro-map__popup strong { font-size: 14px; line-height: 20px; font-weight: 600; }
+.pro-map__popup span { font-size: 12px; line-height: 16px; color: var(--pro-muted); }
+.pro-map__popup em { font-size: 12px; line-height: 16px; font-style: normal; color: var(--pro-primary); }
+
+/* 控件：右下角三组竖排按钮（缩放 32×64、定位 32×32、全屏 32×32）
+   官方实测：controls 距右 8px、距底 56px、gap 6px；组本身无边框/无圆角/无底色/无阴影，
+   按钮 32×32、min-width 32、radius 24（竖排时首尾各自只圆外侧两角）、底色 --pro-soft，
+   transition transform .25s · background-color .1s cubic-bezier(0,0,.2,1) · box-shadow .1s。 */
+.pro-map__controls { position: absolute; right: 8px; bottom: 56px; z-index: 10; display: flex; flex-direction: column; gap: 6px; }
+.pro-map__control-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.pro-map__control {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  border-radius: 24px;
+  background-color: var(--pro-soft);
+  color: var(--pro-fg);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+  transition:
+    transform 0.25s,
+    background-color 0.1s cubic-bezier(0, 0, 0.2, 1),
+    box-shadow 0.1s cubic-bezier(0, 0, 0.2, 1);
+}
+.pro-map__control-group > .pro-map__control:first-child { border-radius: 24px 24px 0 0; }
+.pro-map__control-group > .pro-map__control:last-child { border-radius: 0 0 24px 24px; }
+.pro-map__control-group > .pro-map__control:only-child { border-radius: 24px; }
+.pro-map__control:hover { background-color: color-mix(in oklab, var(--pro-soft) 96%, var(--pro-fg) 4%); }
+.pro-map__control:active { transform: scale(0.98); }
+.pro-map__control:focus-visible { outline: 2px solid var(--pro-primary); outline-offset: 2px; }
+.pro-map__control:focus-visible { outline: 2px solid var(--pro-primary); outline-offset: -2px; }
+
+/* 覆盖卡：官方 230 宽、top-3 left-3、标题 14·24·600 / 描述 14·20 muted / 三列指标 */
+.pro-map__overlay { position: absolute; left: 12px; top: 12px; z-index: 10; }
+.pro-map__card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 230px;
+  padding: 16px;
+  border-radius: 16px;
+  background-color: var(--pro-surface);
+  box-shadow:
+    0 2px 8px rgb(0 0 0 / 0.08),
+    0 12px 32px rgb(0 0 0 / 0.12);
+}
+.pro-map__card-head { display: flex; flex-direction: column; }
+.pro-map__card-title { font-size: 14px; line-height: 24px; font-weight: 600; color: var(--pro-fg); }
+.pro-map__card-desc { font-size: 14px; line-height: 20px; color: var(--pro-muted); }
+.pro-map__card-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.pro-map__metric { display: flex; flex-direction: column; }
+.pro-map__metric strong { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--pro-fg); font-variant-numeric: tabular-nums; }
+.pro-map__metric em { font-size: 12px; line-height: 20px; font-style: normal; color: var(--pro-muted); }

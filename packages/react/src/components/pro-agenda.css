@@ -1,0 +1,780 @@
+/* HeroUI Pro 复刻 · Agenda
+   数值来自公开 Storybook（pro-components-agenda--default）的计算样式与逐帧测量：
+   头部 52px（padding 16/16/4、gap 12）、标题 20px/28px·500、segment 32px（radius 20、item 28px、
+   indicator 250ms cubic-bezier(0.32, 0.72, 0, 1)）、周表头 40px、全天区 min 32px（事件 26px、
+   radius 6）、时间列 58px、每小时 60px、事件 radius 6、已结束叠加 40% 表面色。 */
+
+/* ---------- 命名空间与令牌 ---------- */
+.pro-agenda {
+  --pro-agenda-gutter: 58px;
+  --pro-agenda-slot: 60px;
+  --pro-agenda-day-header-height: 40px;
+  --pro-agenda-event-radius: 6px;
+  --pro-agenda-event-gap: 2px;
+  --pro-agenda-surface: var(--pro-bg);
+  --pro-agenda-on-accent: oklch(0.9911 0 0);
+  --pro-agenda-now: var(--pro-danger);
+  --pro-agenda-default-accent: #0485f7;
+  --pro-agenda-weekend: color-mix(in oklab, var(--pro-soft) 40%, transparent);
+
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--pro-fg);
+}
+
+/* 官方亮色「当前时间 / 今天药丸」用 oklch(0.6532 0.2328 25.74)，比站点 --pro-danger 略亮 */
+html[data-color-mode="light"] .pro-agenda {
+  --pro-agenda-now: oklch(0.6532 0.2328 25.74);
+}
+
+/* 示例框：给固定高度，宽度跟随主区，横向不外溢 */
+.pro-agenda-frame {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+/* ---------- 头部 ---------- */
+.pro-agenda__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 16px 4px;
+}
+
+.pro-agenda__heading {
+  flex: 1 1 0%;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--pro-fg);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 28px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- segment（基础版 HeroUI 无此原语，按实测自绘） ---------- */
+.pro-agenda__segment {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+  padding: 2px;
+  border-radius: 20px;
+  background: var(--pro-soft);
+}
+
+.pro-agenda__segment-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  box-sizing: border-box;
+  border-radius: 24px;
+  background: var(--pro-surface);
+  box-shadow: var(--pro-shadow);
+  /* 官方实测：translate / width / height 250ms cubic-bezier(0.32, 0.72, 0, 1) */
+  transition:
+    translate 250ms cubic-bezier(0.32, 0.72, 0, 1),
+    width 250ms cubic-bezier(0.32, 0.72, 0, 1),
+    height 250ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.pro-agenda__segment-item {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 24px;
+  background: transparent;
+  color: var(--pro-muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: pointer;
+  /* 官方实测：color / background-color / box-shadow / opacity 0.15s */
+  transition:
+    color 0.15s,
+    background-color 0.15s,
+    box-shadow 0.15s cubic-bezier(0, 0, 0.2, 1),
+    opacity 0.15s;
+}
+
+.pro-agenda__segment-item[data-selected="true"] {
+  color: var(--pro-fg);
+}
+
+.pro-agenda__segment-item[data-pressed="true"] {
+  opacity: 0.7;
+}
+
+.pro-agenda__segment-item:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--pro-bg), 0 0 0 4px var(--pro-primary);
+}
+
+.pro-agenda__navigation {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+/* 官方实测：Today 为 12px/16px·500（基础版 button--sm 是 14px/20px，这里按官方收小） */
+.pro-agenda__today-button {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* ---------- 主体 ---------- */
+.pro-agenda__body {
+  position: relative;
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pro-agenda__days {
+  flex: 1 1 0%;
+  min-width: 0;
+  /* 官方实测为 overflow: clip visible：横向裁切、纵向不裁，
+     当前时间线左侧 2×8px 刻度才能溢出 2px 轨道显示 */
+  overflow: clip visible;
+}
+
+.pro-agenda__days--overlay {
+  position: absolute;
+  inset: 0;
+}
+
+.pro-agenda__days-track {
+  position: relative;
+  box-sizing: border-box;
+  will-change: transform;
+}
+
+.pro-agenda__days-track--flex {
+  display: flex;
+}
+
+.pro-agenda__days-track--relative {
+  height: 2px;
+}
+
+/* ---------- 周表头 ---------- */
+.pro-agenda__week-header {
+  display: flex;
+  padding-left: var(--pro-agenda-gutter);
+  border-bottom: 1px solid var(--pro-separator);
+}
+
+.pro-agenda__day-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1 1 0%;
+  min-width: 0;
+  height: var(--pro-agenda-day-header-height);
+  padding: 6px 0;
+}
+
+.pro-agenda__day-header-name {
+  color: var(--pro-muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 12px;
+}
+
+.pro-agenda__day-header-name[data-today="true"] {
+  color: var(--pro-fg);
+}
+
+.pro-agenda__day-header-date {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 4px;
+  border-radius: 16px;
+  color: var(--pro-muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 12px;
+}
+
+.pro-agenda__day-header-date[data-today="true"] {
+  background: var(--pro-agenda-now);
+  color: var(--pro-agenda-on-accent);
+}
+
+/* ---------- 全天区 ---------- */
+.pro-agenda__all-day-section {
+  position: relative;
+  display: flex;
+  min-height: 32px;
+  border-bottom: 1px solid var(--pro-separator);
+}
+
+.pro-agenda__all-day-gutter {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: none;
+  width: var(--pro-agenda-gutter);
+  padding: 0 6px 0 0;
+}
+
+.pro-agenda__all-day-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--pro-muted);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.pro-agenda__all-day-toggle:hover {
+  background: var(--pro-soft);
+}
+
+.pro-agenda__all-day-toggle:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--pro-bg), 0 0 0 4px var(--pro-primary);
+}
+
+.pro-agenda__all-day-chevron {
+  flex: none;
+  transform: rotate(0deg);
+}
+
+.pro-agenda__all-day-section:not([data-expanded]) .pro-agenda__all-day-chevron {
+  transform: rotate(-90deg);
+}
+
+.pro-agenda__all-day-label {
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 16.5px;
+  white-space: nowrap;
+}
+
+.pro-agenda__all-day-grid {
+  display: grid;
+  align-items: start;
+  gap: 2px 0;
+  padding: 4px 0;
+}
+
+.pro-agenda__all-day-dividers {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.pro-agenda__all-day-divider {
+  flex: 1 1 0%;
+  min-width: 0;
+  border-left: 1px solid var(--pro-separator);
+}
+
+.pro-agenda__all-day-event {
+  position: relative;
+  z-index: 1;
+  display: block;
+  box-sizing: border-box;
+  min-height: 22px;
+  height: 26px;
+  /* 官方实测：跨 3 列时宽 506 = 3×170 − 4，左右各内缩 2px */
+  margin: 0 2px;
+  padding: 2px 8px;
+  overflow: hidden;
+  border-radius: var(--pro-agenda-event-radius);
+  background: var(--pro-agenda-event-accent, var(--pro-agenda-default-accent));
+  color: var(--pro-agenda-on-accent);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pro-agenda__all-day-event:hover {
+  background-image: linear-gradient(rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.12));
+}
+
+.pro-agenda__all-day-event:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--pro-bg), 0 0 0 4px var(--pro-primary);
+}
+
+.pro-agenda__all-day-summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  color: var(--pro-muted);
+  font-size: 11px;
+  line-height: 16.5px;
+}
+
+/* ---------- 时间网格 ---------- */
+.pro-agenda__time-grid {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow: auto;
+  /* 隐藏滚动条：官方 headless 测量中时间网格不占滚动条宽度，
+     否则周表头与网格列宽会错位 */
+  scrollbar-width: none;
+}
+
+.pro-agenda__time-grid::-webkit-scrollbar {
+  display: none;
+}
+
+.pro-agenda__time-labels {
+  position: sticky;
+  left: 0;
+  z-index: 10;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: var(--pro-agenda-gutter);
+}
+
+.pro-agenda__time-label {
+  position: relative;
+  height: var(--pro-agenda-slot);
+  padding: 0 8px 0 0;
+  color: var(--pro-muted);
+  font-size: 11px;
+  line-height: 11px;
+}
+
+.pro-agenda__time-label > span {
+  position: absolute;
+  top: 0;
+  right: 8px;
+  transform: translateY(-50%);
+  text-align: end;
+  transition: opacity .15s ease;
+}
+
+/* 官方实测：与当前时间胶囊重叠的那条时间刻度整条 opacity 0 */
+.pro-agenda__time-label[data-hidden="true"] > span { opacity: 0; }
+
+.pro-agenda__day-columns {
+  flex: 1 1 0%;
+  min-width: 0;
+  overflow: clip visible;
+}
+
+.pro-agenda__day-column {
+  position: relative;
+  box-sizing: border-box;
+  flex: 1 1 0%;
+  min-width: 0;
+  height: calc(var(--pro-agenda-slot) * 24);
+}
+
+/* 官方实测：除首列外每列左侧 1px 分隔线（列宽含边框，事件左右各留 2px） */
+.pro-agenda__day-column + .pro-agenda__day-column {
+  border-left: 1px solid var(--pro-separator);
+}
+
+.pro-agenda__day-column[data-weekend="true"] {
+  background: var(--pro-agenda-weekend);
+}
+
+.pro-agenda__time-slot {
+  height: var(--pro-agenda-slot);
+  border-bottom: 1px solid var(--pro-separator);
+  cursor: pointer;
+}
+
+/* ---------- 当前时间指示 ---------- */
+.pro-agenda__current-time-indicator {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  height: 0;
+  pointer-events: none;
+}
+
+.pro-agenda__current-time-label-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: none;
+  width: var(--pro-agenda-gutter);
+  height: 14px;
+  padding: 0 1px 0 0;
+}
+
+.pro-agenda__current-time-label {
+  padding: 2px;
+  border-radius: 6px;
+  background: var(--pro-agenda-now);
+  color: var(--pro-agenda-on-accent);
+  font-size: 10px;
+  line-height: 10px;
+  white-space: nowrap;
+}
+
+.pro-agenda__current-time-track {
+  position: relative;
+  flex: 1 1 0%;
+  min-width: 0;
+  height: 2px;
+}
+
+.pro-agenda__current-time-line--faded {
+  position: absolute;
+  inset: 0;
+  background: var(--pro-agenda-now);
+  opacity: 0.2;
+}
+
+.pro-agenda__current-time-line--active {
+  position: absolute;
+  top: 0;
+  height: 2px;
+  background: var(--pro-agenda-now);
+}
+
+/* 官方实测：2×8px、radius 2px、translateY(-4px) 的竖向刻度 */
+.pro-agenda__current-time-line--active::before {
+  content: "";
+  position: absolute;
+  top: 1px;
+  left: 0;
+  width: 2px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--pro-agenda-now);
+  transform: translateY(-4px);
+}
+
+/* ---------- 事件 ---------- */
+.pro-agenda__event {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  z-index: 20;
+  display: block;
+  box-sizing: border-box;
+  min-height: 20px;
+  padding: 4px 8px;
+  overflow: hidden;
+  border: 0;
+  border-left: 3px solid
+    color-mix(in srgb, var(--pro-agenda-event-accent, var(--pro-agenda-default-accent)) 60%, var(--pro-agenda-surface));
+  border-radius: var(--pro-agenda-event-radius);
+  background: color-mix(
+    in srgb,
+    var(--pro-agenda-event-accent, var(--pro-agenda-default-accent)) 15%,
+    var(--pro-agenda-surface)
+  );
+  color: var(--pro-fg);
+  cursor: pointer;
+  container-type: inline-size;
+}
+
+/* 无配色事件：官方实测背景为 oklab(0.91773 -0.00814578 -0.0280929) */
+.pro-agenda__event[data-accent="default"] {
+  background: oklab(0.91773 -0.00814578 -0.0280929);
+}
+
+.pro-agenda__event:hover {
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--pro-agenda-event-accent, var(--pro-agenda-default-accent)) 12%, transparent),
+    color-mix(in srgb, var(--pro-agenda-event-accent, var(--pro-agenda-default-accent)) 12%, transparent)
+  );
+}
+
+.pro-agenda__event:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--pro-bg), 0 0 0 4px var(--pro-primary);
+}
+
+/* 已结束事件：官方实测叠加 40% 表面色（--agenda-past-fade: 40%） */
+.pro-agenda__event[data-past="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--pro-agenda-surface);
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.pro-agenda__event-title {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--pro-fg);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pro-agenda__event-time {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--pro-muted);
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 短事件（≤30 分钟）：标题与时间同行 */
+.pro-agenda__event[data-short="true"] {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 2px 8px;
+}
+
+.pro-agenda__event[data-short="true"] .pro-agenda__event-title {
+  flex: 0 1 auto;
+}
+
+.pro-agenda__event[data-short="true"] .pro-agenda__event-time {
+  flex: none;
+}
+
+/* 窄容器里不显示时间：官方实测事件宽 ≤90.8px 隐藏、≥93.6px 显示（容器查询阈值取 92px） */
+@container (max-width: 92px) {
+  .pro-agenda__event-time {
+    display: none;
+  }
+}
+
+/* 未确认：1px 虚线描边、背景为表面色（官方实测描边色 = 强调色 60% 与表面色混合） */
+.pro-agenda__event[data-status="unconfirmed"] {
+  padding: 4px 8px 4px 10px;
+  border: 1px dashed
+    color-mix(in srgb, var(--pro-agenda-event-accent, var(--pro-agenda-default-accent)) 60%, var(--pro-agenda-surface));
+  background: var(--pro-agenda-surface);
+  color: var(--pro-agenda-event-accent, var(--pro-agenda-default-accent));
+}
+
+/* 已拒绝：1px 实线描边、标题删除线 + muted */
+.pro-agenda__event[data-status="declined"] {
+  padding: 4px 8px 4px 10px;
+  border: 1px solid var(--pro-agenda-event-accent, var(--pro-agenda-default-accent));
+  background: var(--pro-agenda-surface);
+}
+
+.pro-agenda__event[data-status="declined"] .pro-agenda__event-title {
+  color: var(--pro-muted);
+  text-decoration-line: line-through;
+}
+
+.pro-agenda__event[data-status="declined"] .pro-agenda__event-time,
+.pro-agenda__event[data-status="unconfirmed"] .pro-agenda__event-time {
+  color: var(--pro-muted);
+}
+
+/* 缩放手柄：hover 时浮出 24×2px 圆角条（官方实测 opacity 0.15s ease） */
+.pro-agenda__resize-handle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 8px;
+  cursor: row-resize;
+}
+
+.pro-agenda__resize-handle::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  bottom: 2px;
+  left: 50%;
+  width: 24px;
+  margin-left: -12px;
+  border-radius: 999px;
+  background: var(--pro-agenda-event-accent, var(--pro-agenda-default-accent));
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.pro-agenda__resize-handle:hover::after {
+  opacity: 0.5;
+}
+
+/* ---------- Month 视图 ---------- */
+.pro-agenda__month {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pro-agenda__month-head {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  height: var(--pro-agenda-day-header-height);
+  border-bottom: 1px solid var(--pro-separator);
+}
+
+.pro-agenda__month-weekday {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--pro-muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 12px;
+}
+
+.pro-agenda__month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: repeat(6, minmax(0, 1fr));
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: none;
+}
+
+.pro-agenda__month-grid::-webkit-scrollbar {
+  display: none;
+}
+
+.pro-agenda__month-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  padding: 4px;
+  overflow: hidden;
+  border-right: 1px solid var(--pro-separator);
+  border-bottom: 1px solid var(--pro-separator);
+}
+
+.pro-agenda__month-cell[data-weekend="true"] {
+  background: var(--pro-agenda-weekend);
+}
+
+.pro-agenda__month-cell[data-outside="true"] .pro-agenda__month-date {
+  color: var(--pro-muted);
+  opacity: 0.6;
+}
+
+.pro-agenda__month-date {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  min-width: 16px;
+  height: 16px;
+  padding: 2px 4px;
+  border-radius: 16px;
+  color: var(--pro-fg);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 12px;
+}
+
+.pro-agenda__month-date[data-today="true"] {
+  background: var(--pro-agenda-now);
+  color: var(--pro-agenda-on-accent);
+}
+
+.pro-agenda__month-events {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+}
+
+.pro-agenda__month-event {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 6px;
+  overflow: hidden;
+  border-left: 2px solid
+    color-mix(in srgb, var(--pro-agenda-event-accent, var(--pro-agenda-default-accent)) 60%, var(--pro-agenda-surface));
+  border-radius: 4px;
+  background: color-mix(
+    in srgb,
+    var(--pro-agenda-event-accent, var(--pro-agenda-default-accent)) 15%,
+    var(--pro-agenda-surface)
+  );
+  font-size: 11px;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pro-agenda__month-event[data-all-day="true"] {
+  border-left-color: transparent;
+  background: var(--pro-agenda-event-accent, var(--pro-agenda-default-accent));
+  color: var(--pro-agenda-on-accent);
+  font-weight: 500;
+}
+
+.pro-agenda__month-event-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pro-agenda__month-event-time {
+  flex: none;
+  margin-left: auto;
+  color: var(--pro-muted);
+  font-size: 10px;
+}
+
+.pro-agenda__month-more {
+  padding: 0 6px;
+  color: var(--pro-muted);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pro-agenda__segment-indicator,
+  .pro-agenda__segment-item,
+  .pro-agenda__resize-handle::after {
+    transition: none;
+  }
+}

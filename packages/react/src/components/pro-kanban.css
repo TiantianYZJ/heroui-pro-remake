@@ -1,0 +1,169 @@
+/* HeroUI Pro 复刻 · Kanban */
+.pro-kanban { position: relative; width: 100%; }
+.pro-kanban__columns { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.pro-kanban__columns::-webkit-scrollbar { display: none; }
+.pro-kanban[data-left-scroll="true"] { mask-image: linear-gradient(to right, transparent 0, #000 40px); }
+.pro-kanban[data-right-scroll="true"] { mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent 100%); }
+.pro-kanban[data-left-scroll="true"][data-right-scroll="true"] { mask-image: linear-gradient(to right, transparent 0, #000 40px, #000 calc(100% - 40px), transparent 100%); }
+
+/* 列：表头 44 高 / 内距 6·4 / gap 8；列体圆角 20、底色 soft 40% */
+.pro-kanban__column { display: flex; flex: none; flex-direction: column; gap: 8px; }
+.pro-kanban__column-header { display: flex; align-items: center; gap: 8px; height: 44px; padding: 6px 4px; }
+.pro-kanban__indicator { display: inline-flex; flex: none; width: 16px; height: 16px; }
+.pro-kanban__indicator[data-tone="success"] { color: var(--pro-success); }
+.pro-kanban__indicator[data-tone="warning"] { color: oklch(0.7819 0.1585 72.3); }
+.pro-kanban__indicator[data-tone="danger"] { color: var(--pro-danger); }
+.pro-kanban__indicator[data-tone="accent"] { color: var(--pro-primary); }
+.pro-kanban__indicator[data-tone="neutral"] { color: var(--pro-muted); }
+.pro-kanban__column-title { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--pro-fg); }
+.pro-kanban__column-count { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--pro-muted); }
+.pro-kanban__column-actions { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.pro-kanban__action {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--pro-muted);
+  cursor: pointer;
+  transition:
+    color 0.12s ease,
+    background-color 0.12s ease,
+    transform 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.pro-kanban__action:hover { color: var(--pro-fg); background-color: color-mix(in oklab, var(--pro-soft) 60%, transparent); }
+.pro-kanban__action:active { transform: scale(0.94); }
+.pro-kanban__action:focus-visible { outline: 2px solid var(--pro-primary); outline-offset: 2px; }
+
+.pro-kanban__body {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  min-height: 100px;
+  border-radius: 20px;
+  background-color: color-mix(in oklab, var(--pro-soft) 40%, transparent);
+  transition:
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.pro-kanban__column[data-over="true"] .pro-kanban__body { box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--pro-primary) 45%, transparent); }
+.pro-kanban__scroll { max-height: 600px; overflow: auto; scrollbar-width: none; }
+.pro-kanban__scroll::-webkit-scrollbar { display: none; }
+/* 官方实测：卡片列表 padding 8px 8px 16px、gap 8px、min-height 100% */
+.pro-kanban__cards { display: flex; flex-direction: column; gap: 8px; min-height: 100%; padding: 8px 8px 16px; }
+.pro-kanban__card-wrap { cursor: grab; }
+.pro-kanban__card-wrap:active { cursor: grabbing; }
+/* 官方实测：列 min-width sm 240 / md 280 / lg 320 */
+.pro-kanban--sm .pro-kanban__column { min-width: 240px; }
+.pro-kanban--md .pro-kanban__column { min-width: 280px; }
+.pro-kanban--lg .pro-kanban__column { min-width: 320px; }
+
+/* 卡片：389 宽圆角 12；外层只管 transform / opacity，阴影交给内容层（官方 card-content transition box-shadow .15s） */
+.pro-kanban__card { border-radius: 12px; transition: transform 0.2s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.2s; }
+.pro-kanban__card:hover { transform: translateY(-1px); }
+.pro-kanban__card-content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background-color: var(--pro-surface);
+  transition: box-shadow 0.15s;
+}
+.pro-kanban__card:hover .pro-kanban__card-content { box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 6px 16px rgb(0 0 0 / 0.06); }
+.pro-kanban--sm .pro-kanban__card-content { gap: 6px; padding: 8px; }
+.pro-kanban--lg .pro-kanban__card-content { gap: 12px; padding: 16px; }
+.pro-kanban__cover { width: 100%; height: 128px; border-radius: 8px; }
+.pro-kanban--sm .pro-kanban__cover { height: 96px; }
+.pro-kanban--lg .pro-kanban__cover { height: 160px; }
+.pro-kanban__text { display: flex; flex-direction: column; gap: 8px; }
+.pro-kanban--sm .pro-kanban__text { gap: 6px; }
+.pro-kanban__card-title { margin: 0; font-size: 14px; line-height: 19.25px; font-weight: 600; color: var(--pro-fg); }
+.pro-kanban__card-desc {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--pro-muted);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* 标签胶囊：20 高 / 内距 0·4 / 圆角 16 / 12·20·500，底色为色值 15% */
+.pro-kanban__tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.pro-kanban__tag {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 16px;
+  font-size: 12px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--pro-muted);
+  background-color: color-mix(in oklab, var(--pro-muted) 15%, transparent);
+}
+.pro-kanban__tag[data-tone="success"] { color: oklch(0.5089 0.1088 151.7); background-color: color-mix(in oklab, var(--pro-success) 15%, transparent); }
+.pro-kanban__tag[data-tone="warning"] { color: oklch(0.5152 0.0823 71.3); background-color: color-mix(in oklab, oklch(0.7819 0.1585 72.3) 15%, transparent); }
+.pro-kanban__tag[data-tone="danger"] { color: oklch(0.55 0.2 25); background-color: color-mix(in oklab, var(--pro-danger) 15%, transparent); }
+.pro-kanban__tag[data-tone="accent"] { color: var(--pro-primary); background-color: color-mix(in oklab, var(--pro-primary) 15%, transparent); }
+html[data-color-mode="dark"] .pro-lab .pro-kanban__tag[data-tone="success"] { color: var(--pro-success); }
+html[data-color-mode="dark"] .pro-lab .pro-kanban__tag[data-tone="warning"] { color: oklch(0.7819 0.1585 72.3); }
+html[data-color-mode="dark"] .pro-lab .pro-kanban__tag[data-tone="danger"] { color: var(--pro-danger); }
+
+.pro-kanban__progress-row { display: flex; align-items: center; gap: 8px; }
+.pro-kanban__progress { flex: 1; height: 8px; overflow: hidden; border-radius: 4px; background-color: var(--pro-soft); }
+.pro-kanban__progress-fill { display: block; height: 100%; border-radius: 4px; background-color: var(--pro-primary); transition: width 0.2s ease; }
+.pro-kanban__percent { flex: none; font-size: 12px; line-height: 16px; color: var(--pro-muted); font-variant-numeric: tabular-nums; }
+
+.pro-kanban__footer { display: flex; align-items: center; justify-content: space-between; margin-top: 2px; }
+.pro-kanban__avatars { display: flex; }
+.pro-kanban__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-left: -8px;
+  border: 2px solid var(--pro-surface);
+  border-radius: 999px;
+  font-size: 10px;
+  line-height: 12px;
+  font-weight: 600;
+  color: #fff;
+}
+.pro-kanban__avatar:first-child { margin-left: 0; }
+.pro-kanban__stats { display: flex; align-items: center; gap: 10px; font-size: 12px; line-height: 16px; color: var(--pro-muted); }
+.pro-kanban__stat { display: inline-flex; align-items: center; gap: 4px; }
+
+.pro-kanban__add { padding: 8px; }
+.pro-kanban__add-button {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--pro-border);
+  border-radius: 24px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--pro-fg);
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    transform 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.pro-kanban__add-button:hover { background-color: color-mix(in oklab, var(--pro-soft) 60%, transparent); }
+.pro-kanban__add-button:active { transform: scale(0.98); }
+.pro-kanban__add-button:focus-visible { outline: 2px solid var(--pro-primary); outline-offset: 2px; }
+
+.pro-kanban-demo__sizes { display: flex; flex-direction: column; gap: 32px; }

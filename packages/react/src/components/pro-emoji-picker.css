@@ -1,0 +1,241 @@
+/* HeroUI Pro 复刻 · EmojiPicker */
+.pro-emoji-picker { position: relative; display: inline-block; }
+
+/* 触发器：28 高、字号 20（官方实测） */
+.pro-emoji-picker__trigger {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 2px;
+  border-radius: 8px;
+  font-size: 20px;
+  line-height: 20px;
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    transform 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.pro-emoji-picker__trigger:hover { background-color: color-mix(in oklab, var(--pro-soft) 60%, transparent); }
+.pro-emoji-picker__trigger:active { transform: scale(0.94); }
+.pro-emoji-picker__trigger:focus-visible { outline: 2px solid var(--pro-primary); outline-offset: 2px; }
+.pro-emoji-picker__value { display: inline-flex; font-size: 20px; line-height: 20px; }
+.pro-emoji-picker--sm .pro-emoji-picker__trigger { min-width: 24px; height: 24px; font-size: 16px; }
+.pro-emoji-picker--sm .pro-emoji-picker__value { font-size: 16px; }
+.pro-emoji-picker--lg .pro-emoji-picker__trigger { min-width: 36px; height: 36px; font-size: 24px; }
+.pro-emoji-picker--lg .pro-emoji-picker__value { font-size: 24px; }
+
+/* 浮层：280 宽、圆角 16、白底 */
+/* 官方实测（Inline story）：popover display flex + radius 16 + border 0 + 三层 overlay 阴影
+   （rgb(0 0 0 / .06) 0 2px 8px · rgb(0 0 0 / .03) 0 -6px 12px · rgb(0 0 0 / .08) 0 14px 28px）+ overflow hidden */
+.pro-emoji-picker__popover {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  width: 280px;
+  height: 350px;
+  overflow: hidden;
+  border-radius: 16px;
+  background-color: var(--pro-surface);
+  box-shadow:
+    0 2px 8px rgb(0 0 0 / 0.06),
+    0 -6px 12px rgb(0 0 0 / 0.03),
+    0 14px 28px rgb(0 0 0 / 0.08);
+  animation: pro-emoji-picker-in 0.15s cubic-bezier(0.23, 1, 0.32, 1);
+  transform-origin: top left;
+}
+.pro-emoji-picker__popover[data-inline="true"] {
+  position: relative;
+  border: 0;
+  animation: none;
+}
+@keyframes pro-emoji-picker-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+/* 官方实测：content overflow hidden + flex 1 1 0% */
+/* 官方 inline 实测：面板 280×350；content 满高、内距 8；网格 flex 撑满 292 高；
+   页脚 41 高绝对贴底、盖在网格下沿（网格底部留 40 内距，最后一行不会被页脚挡住）。 */
+.pro-emoji-picker__content {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  padding: 8px;
+  overflow: hidden;
+}
+
+/* 搜索行：官方实测 36 高 / radius 12 / border 0 / --pro-soft 底 / overflow hidden /
+   transition background-color .15s · border-color .15s · box-shadow .15s cubic-bezier(0,0,.2,1) */
+.pro-emoji-picker__search {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 8px 0 12px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 12px;
+  background-color: var(--pro-soft);
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s cubic-bezier(0, 0, 0.2, 1);
+}
+.pro-emoji-picker__search:focus-within {
+  border-color: var(--pro-primary);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--pro-primary) 20%, transparent);
+}
+.pro-emoji-picker__search-icon { display: inline-flex; flex: none; color: var(--pro-muted); }
+.pro-emoji-picker__input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--pro-fg);
+}
+.pro-emoji-picker__input::placeholder { color: var(--pro-muted); }
+.pro-emoji-picker__skin {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  font-size: 16px;
+  line-height: 16px;
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    transform 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.pro-emoji-picker__skin:hover { background-color: var(--pro-soft); }
+.pro-emoji-picker__skin:active { transform: scale(0.92); }
+.pro-emoji-picker__skin:focus-visible { outline: 2px solid var(--pro-primary); outline-offset: 2px; }
+
+/* 肤色选择行：与网格同列同尺寸（官方是一行 6 个手势，当前项高亮） */
+.pro-emoji-picker__tones { flex: none; display: grid; grid-template-columns: repeat(6, 36px); gap: 6px; }
+.pro-emoji-picker--sm .pro-emoji-picker__tones { grid-template-columns: repeat(6, 28px); }
+.pro-emoji-picker--lg .pro-emoji-picker__tones { grid-template-columns: repeat(6, 44px); }
+.pro-emoji-picker__tone {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  font-size: 24px;
+  line-height: 36px;
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    transform 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.pro-emoji-picker--sm .pro-emoji-picker__tone { width: 28px; height: 28px; font-size: 18px; line-height: 28px; }
+.pro-emoji-picker--lg .pro-emoji-picker__tone { width: 44px; height: 44px; font-size: 28px; line-height: 44px; }
+.pro-emoji-picker__tone:hover,
+.pro-emoji-picker__tone:focus-visible { background-color: var(--pro-soft); }
+.pro-emoji-picker__tone:active { transform: scale(0.92); }
+.pro-emoji-picker__tone:focus-visible { outline: 2px solid var(--pro-primary); outline-offset: -2px; }
+.pro-emoji-picker__tone[aria-checked="true"] { background-color: color-mix(in oklab, var(--pro-primary) 14%, transparent); }
+
+/* 网格：6 列、条目 36×36 圆角 8、字号 24 */
+/* 官方实测：grid padding 4px 0 40px（底部留 40px 给分类标题），item 底色透明（本地原来 --pro-soft） */
+.pro-emoji-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(6, 36px);
+  gap: 6px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 9px 40px;
+  scrollbar-width: none;
+}
+.pro-emoji-picker__grid::-webkit-scrollbar { display: none; }
+.pro-emoji-picker--sm .pro-emoji-picker__grid { grid-template-columns: repeat(6, 28px); }
+.pro-emoji-picker--lg .pro-emoji-picker__grid { grid-template-columns: repeat(6, 44px); }
+.pro-emoji-picker__item {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background-color: transparent;
+  font-size: 24px;
+  line-height: 36px;
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    transform 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.pro-emoji-picker--sm .pro-emoji-picker__item { width: 28px; height: 28px; font-size: 18px; line-height: 28px; }
+.pro-emoji-picker--lg .pro-emoji-picker__item { width: 44px; height: 44px; font-size: 28px; line-height: 44px; }
+.pro-emoji-picker__item:hover,
+.pro-emoji-picker__item:focus-visible { background-color: var(--pro-soft); }
+.pro-emoji-picker__item:active { transform: scale(0.92); }
+.pro-emoji-picker__item:focus-visible { outline: 2px solid var(--pro-primary); outline-offset: -2px; }
+.pro-emoji-picker__item[aria-selected="true"] { background-color: var(--pro-soft); }
+.pro-emoji-picker__empty { grid-column: 1 / -1; padding: 24px 0; font-size: 14px; line-height: 20px; color: var(--pro-muted); text-align: center; }
+
+/* 分类页签：栏高 41、内距 6·4、gap 8 */
+.pro-emoji-picker__footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+  border-top: 1px solid var(--pro-border);
+  background: var(--pro-surface);
+}
+.pro-emoji-picker__tab {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 20px;
+  opacity: 0.6;
+  cursor: pointer;
+  transition:
+    opacity 0.12s ease,
+    background-color 0.12s ease,
+    transform 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.pro-emoji-picker__tab:hover { opacity: 1; background-color: var(--pro-soft); }
+.pro-emoji-picker__tab:active { transform: scale(0.92); }
+.pro-emoji-picker__tab:focus-visible { outline: 2px solid var(--pro-primary); outline-offset: 2px; }
+.pro-emoji-picker__tab[aria-selected="true"] { opacity: 1; background-color: color-mix(in oklab, var(--pro-primary) 14%, transparent); }
+
+/* 页面示例 */
+.pro-emoji-picker-demo__row { display: flex; align-items: center; gap: 12px; min-height: 40px; }
+.pro-emoji-picker-demo__state { font-size: 14px; line-height: 20px; color: var(--pro-muted); }
+.pro-emoji-picker-demo__sizes { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }

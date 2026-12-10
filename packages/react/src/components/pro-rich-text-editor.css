@@ -1,0 +1,130 @@
+/* HeroUI Pro 复刻 · RichTextEditor */
+.pro-rich-text-editor { width: 100%; max-width: 760px; }
+
+/* 外壳：圆角 16、白底；次级变体用次级底色、无描边 */
+/* 官方实测：shell border 0（本地原来 1px --pro-border，导致高度 488 而官方是 486）、
+   transition background-color .15s · border-color .15s · box-shadow .15s cubic-bezier(0,0,.2,1) */
+.pro-rich-text-editor__shell {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 0;
+  border-radius: 16px;
+  background-color: var(--pro-surface);
+  cursor: text;
+  transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s cubic-bezier(0, 0, 0.2, 1);
+}
+.pro-rich-text-editor__shell[data-variant="secondary"] { background-color: var(--pro-surface-secondary); }
+
+/* 工具栏：官方实测 min-height 48、内距 8、gap 4；按钮 32×32 圆角 24 */
+.pro-rich-text-editor__toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 48px; padding: 8px; }
+.pro-rich-text-editor__group-wrap { display: flex; align-items: center; gap: 4px; }
+.pro-rich-text-editor__group { display: flex; align-items: center; gap: 4px; }
+.pro-rich-text-editor__sep { width: 1px; height: 24px; margin: 0 4px; border-radius: 4px; background-color: oklch(0.92 0.004 286.32); }
+html[data-color-mode="dark"] .pro-lab .pro-rich-text-editor__sep { background-color: oklch(0.3 0.006 285.9); }
+.pro-rich-text-editor__btn {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 24px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--pro-fg);
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease,
+    transform 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.pro-rich-text-editor__btn:hover { background-color: var(--pro-soft); }
+.pro-rich-text-editor__btn:active { transform: scale(0.94); }
+.pro-rich-text-editor__btn:focus-visible { outline: 2px solid var(--pro-primary); outline-offset: 2px; }
+.pro-rich-text-editor__btn[data-soft="true"] { background-color: var(--pro-soft); }
+.pro-rich-text-editor__btn[data-active="true"] { color: var(--pro-primary); background-color: color-mix(in oklab, var(--pro-primary) 15%, transparent); }
+.pro-rich-text-editor__btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* 正文：内距 12·16、14·24 */
+.pro-rich-text-editor__content { flex: none; overflow: hidden; }
+.pro-rich-text-editor__prose {
+  height: 100%;
+  overflow: auto;
+  padding: 12px 16px;
+  font-size: 14px;
+  line-height: 24px;
+  color: var(--pro-fg);
+  outline: none;
+  scrollbar-width: none;
+}
+.pro-rich-text-editor__prose::-webkit-scrollbar { display: none; }
+.pro-rich-text-editor__prose > * { margin: 0; }
+.pro-rich-text-editor__prose > * + * { margin-top: 12px; }
+.pro-rich-text-editor__prose h1 { font-size: 24px; line-height: 32px; font-weight: 600; }
+.pro-rich-text-editor__prose h2 { font-size: 20px; line-height: 28px; font-weight: 600; }
+.pro-rich-text-editor__prose h3 { font-size: 16px; line-height: 24px; font-weight: 600; }
+.pro-rich-text-editor__prose blockquote { padding-left: 16px; border-left: 2px solid var(--pro-border); font-style: italic; color: var(--pro-muted); }
+.pro-rich-text-editor__prose ul,
+.pro-rich-text-editor__prose ol { padding-left: 24px; }
+.pro-rich-text-editor__prose li { margin: 0; }
+.pro-rich-text-editor__prose a { color: var(--pro-primary); text-decoration: underline; }
+.pro-rich-text-editor__prose pre {
+  padding: 12px;
+  border-radius: 12px;
+  background-color: var(--pro-soft);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 14px;
+  line-height: 20px;
+  white-space: pre-wrap;
+}
+.pro-rich-text-editor__prose code {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background-color: var(--pro-soft);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.25px;
+  line-height: 19.9px;
+}
+.pro-rich-text-editor__prose pre code { padding: 0; background: transparent; font-size: inherit; line-height: inherit; }
+.pro-rich-text-editor__prose mark { padding: 0 2px; border-radius: 4px; background-color: color-mix(in oklab, oklch(0.86 0.16 92) 55%, transparent); color: inherit; }
+.pro-rich-text-editor__prose:empty::before { content: attr(data-placeholder); color: var(--pro-muted); }
+.pro-rich-text-editor__prose[contenteditable="false"] { color: var(--pro-muted); cursor: not-allowed; }
+
+/* 页脚：40 高、12·16 muted */
+.pro-rich-text-editor__footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 40px;
+  padding: 0 16px;
+  border-top: 1px solid var(--pro-border);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--pro-muted);
+}
+.pro-rich-text-editor__count { font-variant-numeric: tabular-nums; }
+
+/* 页面示例 */
+.pro-rich-text-editor-demo { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; align-items: start; }
+.pro-rich-text-editor-demo__side { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.pro-rich-text-editor-demo__label { font-size: 12px; line-height: 16px; color: var(--pro-muted); }
+.pro-rich-text-editor-demo__textarea {
+  width: 100%;
+  height: 200px;
+  padding: 8px 10px;
+  border: 1px solid var(--pro-border);
+  border-radius: 12px;
+  background-color: var(--pro-surface);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--pro-fg);
+  resize: vertical;
+}
+.pro-rich-text-editor-demo__textarea:focus-visible { outline: 2px solid var(--pro-primary); outline-offset: -2px; }
+.pro-rich-text-editor-demo__mark { font-size: 13px; font-weight: 700; }

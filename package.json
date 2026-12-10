@@ -1,0 +1,17 @@
+{
+  "name": "heroui-pro-remake",
+  "version": "0.1.0",
+  "private": true,
+  "description": "HeroUI Pro Remake — an unofficial, non-commercial visual study of HeroUI Pro components.",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "packageManager": "pnpm@12.4.1",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @peyt/heroui-remake-lab dev",
+    "build": "pnpm --filter @peyt/heroui-remake-lab build",
+    "preview": "pnpm --filter @peyt/heroui-remake-lab preview",
+    "typecheck": "pnpm -r --if-present typecheck"
+  }
+}
