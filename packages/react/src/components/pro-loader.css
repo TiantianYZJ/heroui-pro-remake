@@ -151,7 +151,7 @@
 /* 页面示例 */
 .pro-loader-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 16px; max-width: 760px; }
 .pro-loader-gallery__cell { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 0; }
-.pro-loader-gallery__code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 16px; color: var(--pro-muted); }
+.pro-loader-gallery__code { font-family: var(--default-mono-font-family, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace); font-size: 12px; line-height: 16px; color: var(--pro-muted); }
 .pro-loader-sizes { display: flex; align-items: flex-end; gap: 32px; }
 .pro-loader-sizes__item { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .pro-loader-list { display: flex; flex-direction: column; gap: 12px; }

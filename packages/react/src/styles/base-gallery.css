@@ -119,7 +119,7 @@
   border-radius: 6px;
   background: var(--pro-soft);
   color: var(--pro-muted);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--default-mono-font-family, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace);
   font-size: 11.5px;
   line-height: 18px;
 }

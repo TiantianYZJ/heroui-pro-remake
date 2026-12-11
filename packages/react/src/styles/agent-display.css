@@ -109,7 +109,7 @@
   border-radius: 12px;
   background: #15171c;
   color: #e6edf3;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--default-mono-font-family, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace);
   font-size: 11.5px;
   line-height: 18px;
   overflow-x: auto;
@@ -282,7 +282,7 @@
 
 /* Json Render / OpenUI */
 .json-card { width: 560px; max-width: 100%; padding: 20px; border-radius: 16px; background: var(--pro-surface); box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 8px 24px rgb(0 0 0 / .04); }
-.json-stream { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 20px; color: var(--pro-fg); }
+.json-stream { font-family: var(--default-mono-font-family, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace); font-size: 12px; line-height: 20px; color: var(--pro-fg); }
 .json-stream__cursor { display: inline-block; width: 7px; height: 15px; margin-left: 2px; vertical-align: -2px; background: var(--pro-primary); animation: agent-blink 1s step-end infinite; }
 @keyframes agent-blink { 50% { opacity: 0; } }
 .openui-stream { font-size: 14px; line-height: 22px; max-width: 520px; }
@@ -300,7 +300,7 @@
 .exp-format { display: flex; gap: 6px; }
 .exp-format button { flex: 1; height: 32px; border: 1px solid var(--pro-border); border-radius: 9px; background: var(--pro-surface); color: var(--pro-fg); font: inherit; font-size: 12px; cursor: pointer; }
 .exp-format button[data-active="true"] { border-color: var(--pro-primary); background: color-mix(in oklab, var(--pro-primary) 8%, var(--pro-surface)); color: var(--pro-primary); }
-.exp-preview { padding: 12px; border-radius: 10px; background: var(--pro-soft); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; line-height: 17px; color: var(--pro-muted); max-height: 130px; overflow: auto; white-space: pre-wrap; }
+.exp-preview { padding: 12px; border-radius: 10px; background: var(--pro-soft); font-family: var(--default-mono-font-family, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace); font-size: 11px; line-height: 17px; color: var(--pro-muted); max-height: 130px; overflow: auto; white-space: pre-wrap; }
 .exp-status { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--pro-muted); }
 .exp-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--pro-muted); }
 .exp-dot[data-tone="success"] { background: var(--pro-success); }

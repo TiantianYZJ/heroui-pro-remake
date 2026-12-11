@@ -44,7 +44,7 @@ const LANGUAGE_ALIASES: Record<string, string> = {
   markup: "markup",
 };
 
-const CODE_FONT = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace';
+const CODE_FONT = 'var(--code-editor-font, "JetBrains Mono", "Cascadia Code", "Fira Code", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace)';
 
 /** 站内同款代码配色；没有注册的语言退化为等宽纯文本。 */
 export function ProCodeText({
