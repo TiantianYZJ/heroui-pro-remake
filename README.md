@@ -64,6 +64,68 @@ HeroUI Pro Remake is that reference:
 
 The Pro Remake components are independent implementations. Agent UI and Base galleries are study compositions built on HeroUI and the remake primitives.
 
+## Screens — the remake, actually running
+
+Every image below is **our own remake rendered in the lab**, captured in the dark theme — not
+HeroUI official material. Complex components come first: they expose the most detail (density,
+state styling, hover-ready structure, resize behavior).
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/kanban.png"><img src="docs/screenshots/kanban.png" alt="Kanban board remake" width="100%" /></a><br />
+      <sub><b>Kanban</b> — four columns, tagged cards, progress bars, assignee stacks and per-column counters</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/data-grid.png"><img src="docs/screenshots/data-grid.png" alt="Data Grid remake" width="100%" /></a><br />
+      <sub><b>Data Grid</b> — sortable headers, status pills, row actions, right-aligned numeric columns</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/rich-text-editor.png"><img src="docs/screenshots/rich-text-editor.png" alt="Rich Text Editor remake" width="100%" /></a><br />
+      <sub><b>Rich Text Editor</b> — grouped toolbars, inline formatting, quotes, code blocks and lists</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/app-layout.png"><img src="docs/screenshots/app-layout.png" alt="App Layout remake" width="100%" /></a><br />
+      <sub><b>App Layout</b> — full-height sidebar, navbar, collapsible groups, responsive sheet</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/chat-conversation.png"><img src="docs/screenshots/chat-conversation.png" alt="Chat Conversation remake" width="100%" /></a><br />
+      <sub><b>Chat Conversation</b> — message column, reasoning and tool blocks, hover message actions</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/file-tree.png"><img src="docs/screenshots/file-tree.png" alt="File Tree remake" width="100%" /></a><br />
+      <sub><b>File Tree</b> — nested folders, selection state, full-row hover, inline actions</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/kpi-group.png"><img src="docs/screenshots/kpi-group.png" alt="KPI Group remake" width="100%" /></a><br />
+      <sub><b>KPI Group</b> — compact metrics, trend chips, sparkline hover readout, comparison deltas</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/timeline.png"><img src="docs/screenshots/timeline.png" alt="Timeline remake" width="100%" /></a><br />
+      <sub><b>Timeline</b> — vertical rail, status nodes, grouped events and time labels</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/composed-chart.png"><img src="docs/screenshots/composed-chart.png" alt="Composed Chart remake" width="100%" /></a><br />
+      <sub><b>Composed Chart</b> — mixed bar/line series, dual axis, legend and tooltip styling</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/prompt-input.png"><img src="docs/screenshots/prompt-input.png" alt="Prompt Input remake" width="100%" /></a><br />
+      <sub><b>Prompt Input</b> — model selector, attachment, send action and helper text</sub>
+    </td>
+  </tr>
+</table>
+
+More in the live lab: <https://lab.peyt.org/heroui/> — every entry in the sidebar is interactive,
+with the token inspector (radius, accent hue, shadow, G3 curvature, motion) on the right.
+
 ## Packages
 
 | Package | Description |
