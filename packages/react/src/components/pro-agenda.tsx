@@ -6,7 +6,10 @@
 // - 时间网格：58px sticky 时间列、60px/小时、事件按重叠泳道布局、当前时间红线
 // 官方 story 的 segment 与导航是受控无回调的（实测点击后视图不变），这里做成可用的真实交互：
 // 默认状态与官方逐像素一致，点击后才切换日/周/月与前后翻页。
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+// 2026-12-12 升级（全部向后兼容，默认值不变，实验室示例不受影响）：
+//   受控的 view / anchor、onVisibleRangeChange（页面按可见范围取数）、
+//   onEventClick / onAllDayEventClick / onSlotClick / onDayClick、labels（文案）。
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
 import { Button } from "@heroui/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import "../styles/pro.css";
@@ -271,13 +274,102 @@ export function ProAgendaSegment<T extends string>({
 /* Agenda                                                              */
 /* ------------------------------------------------------------------ */
 
+export interface ProAgendaLabels {
+  day?: string;
+  week?: string;
+  month?: string;
+  today?: string;
+  /** 前 / 后翻页按钮的无障碍文案 */
+  previous?: string;
+  next?: string;
+  /** 视图切换的无障碍文案 */
+  viewSwitch?: string;
+  /** 全天区左侧的标签，默认 "all-day" */
+  allDay?: string;
+  expandAllDay?: string;
+  collapseAllDay?: string;
+  /** 全天区折叠后每天的计数文案 */
+  allDayCount?: (count: number) => string;
+  /** 月视图里被收起的条目，默认 "+N more" */
+  more?: (count: number) => string;
+}
+
+/** 当前可见的那一段时间（本地时区的 00:00；end 是开区间）。 */
+export interface ProAgendaVisibleRange {
+  view: ProAgendaView;
+  start: Date;
+  end: Date;
+}
+
+/** 日 / 周视图里被点到的时间格。 */
+export interface ProAgendaSlot {
+  /** YYYY-MM-DD（本地时区） */
+  date: string;
+  /** 从 0 点起的分钟数，已对齐到 15 分钟 */
+  startMinutes: number;
+}
+
 export interface ProAgendaProps {
   events?: ProAgendaEvent[];
   allDayEvents?: ProAgendaAllDayEvent[];
   defaultView?: ProAgendaView;
-  /** 组件高度，默认 600（与官方 story 一致） */
+  /** 组件高度，默认 600（与官方 story 一致）；页面里铺满父容器用 "100%" */
   height?: number | string;
   className?: string;
+  /** 受控的视图；不给就用组件内部状态 */
+  view?: ProAgendaView;
+  /** 受控的锚点日（当前视图所在的那一天，取本地 00:00） */
+  anchor?: Date;
+  defaultAnchor?: Date;
+  onViewChange?: (view: ProAgendaView) => void;
+  onAnchorChange?: (anchor: Date) => void;
+  /** 可见的时间范围变了（切视图、翻页、回今天） */
+  onVisibleRangeChange?: (range: ProAgendaVisibleRange) => void;
+  onEventClick?: (event: ProAgendaEvent) => void;
+  onAllDayEventClick?: (event: ProAgendaAllDayEvent) => void;
+  /** 点了日 / 周视图时间网格的空白处 */
+  onSlotClick?: (slot: ProAgendaSlot) => void;
+  /** 点了月视图某个日期格的空白处 */
+  onDayClick?: (day: Date) => void;
+  labels?: ProAgendaLabels;
+  /** 月视图每个日期格最多显示几条（默认 3，其余收进「还有 N 条」） */
+  monthChips?: number;
+}
+
+const DEFAULT_LABELS: Required<ProAgendaLabels> = {
+  day: "Day",
+  week: "Week",
+  month: "Month",
+  today: "Today",
+  previous: "Previous",
+  next: "Next",
+  viewSwitch: "视图切换",
+  allDay: "all-day",
+  expandAllDay: "Expand all-day events",
+  collapseAllDay: "Collapse all-day events",
+  allDayCount: (count) => `${count} event${count > 1 ? "s" : ""}`,
+  more: (count) => `+${count} more`,
+};
+
+/** 某个视图下可见的那一段（三段轨道的中间一段）。 */
+function visibleRange(view: ProAgendaView, anchor: Date): ProAgendaVisibleRange {
+  if (view === "day") return { view, start: anchor, end: addDays(anchor, 1) };
+  if (view === "week") {
+    const start = startOfWeek(anchor);
+    return { view, start, end: addDays(start, 7) };
+  }
+  const start = startOfWeek(new Date(anchor.getFullYear(), anchor.getMonth(), 1));
+  return { view, start, end: addDays(start, 42) };
+}
+
+/** role=button 的元素统一用回车 / 空格触发。 */
+function onActivate(activate: () => void) {
+  return (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    event.stopPropagation();
+    activate();
+  };
 }
 
 export function ProAgenda({
@@ -286,9 +378,44 @@ export function ProAgenda({
   defaultView = "week",
   height = 600,
   className,
+  view: viewProp,
+  anchor: anchorProp,
+  defaultAnchor,
+  onViewChange,
+  onAnchorChange,
+  onVisibleRangeChange,
+  onEventClick,
+  onAllDayEventClick,
+  onSlotClick,
+  onDayClick,
+  labels: labelOverrides,
+  monthChips = 3,
 }: ProAgendaProps) {
-  const [view, setView] = useState<ProAgendaView>(defaultView);
-  const [anchor, setAnchor] = useState<Date>(() => startOfDay(new Date()));
+  const [innerView, setInnerView] = useState<ProAgendaView>(defaultView);
+  const [innerAnchor, setInnerAnchor] = useState<Date>(() => startOfDay(defaultAnchor ?? new Date()));
+  const view = viewProp ?? innerView;
+  const anchor = anchorProp ?? innerAnchor;
+  const labels: Required<ProAgendaLabels> = { ...DEFAULT_LABELS, ...labelOverrides };
+
+  const changeView = (next: ProAgendaView) => {
+    setInnerView(next);
+    onViewChange?.(next);
+  };
+  const changeAnchor = (next: Date) => {
+    setInnerAnchor(next);
+    onAnchorChange?.(next);
+  };
+
+  // 可见范围变了就通知页面（回调放进 ref，页面每次渲染传新函数也不会重复触发）
+  const range = useMemo(() => visibleRange(view, anchor), [view, anchor]);
+  const rangeCallback = useRef(onVisibleRangeChange);
+  useEffect(() => {
+    rangeCallback.current = onVisibleRangeChange;
+  });
+  useEffect(() => {
+    rangeCallback.current?.(range);
+  }, [range]);
+
   const [now, setNow] = useState<Date>(() => new Date());
   const [allDayExpanded, setAllDayExpanded] = useState(true);
   const [slide, setSlide] = useState<-1 | 0 | 1>(0);
@@ -317,11 +444,13 @@ export function ProAgenda({
     if (slide === 0) return;
     const id = window.setTimeout(() => {
       const step = view === "day" ? 1 : 7;
-      setAnchor((current) => addDays(current, slide * step));
+      changeAnchor(addDays(anchor, slide * step));
       setSlide(0);
     }, 260);
     return () => window.clearTimeout(id);
-  }, [slide, view]);
+    // changeAnchor 每次渲染都是新函数，不放进依赖（它只读最新的 props）
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slide, view, anchor]);
 
   const step = (direction: -1 | 1) => {
     if (slide !== 0) return;
@@ -329,7 +458,7 @@ export function ProAgenda({
   };
 
   const goToday = () => {
-    setAnchor(startOfDay(new Date()));
+    changeAnchor(startOfDay(new Date()));
     setSlide(0);
   };
 
@@ -426,6 +555,7 @@ export function ProAgenda({
     <div
       className={`pro-agenda pro-agenda--${view}${className ? ` ${className}` : ""}`}
       data-view={view}
+      data-day-clickable={onDayClick ? "true" : undefined}
       style={{ height }}
     >
       <header className="pro-agenda__header">
@@ -433,14 +563,14 @@ export function ProAgenda({
         <ProAgendaSegment<ProAgendaView>
           value={view}
           onChange={(next) => {
-            setView(next);
+            changeView(next);
             setSlide(0);
           }}
-          ariaLabel="视图切换"
+          ariaLabel={labels.viewSwitch}
           options={[
-            { value: "day", label: "Day" },
-            { value: "week", label: "Week" },
-            { value: "month", label: "Month" },
+            { value: "day", label: labels.day },
+            { value: "week", label: labels.week },
+            { value: "month", label: labels.month },
           ]}
         />
         <div className="pro-agenda__navigation">
@@ -449,20 +579,20 @@ export function ProAgenda({
             variant="ghost"
             size="sm"
             isIconOnly
-            aria-label="Previous"
+            aria-label={labels.previous}
             onPress={() => step(-1)}
           >
             <ChevronLeft size={16} />
           </Button>
           <Button className="pro-agenda__today-button" variant="outline" size="sm" onPress={goToday}>
-            Today
+            {labels.today}
           </Button>
           <Button
             className="pro-agenda__nav-button"
             variant="ghost"
             size="sm"
             isIconOnly
-            aria-label="Next"
+            aria-label={labels.next}
             onPress={() => step(1)}
           >
             <ChevronRight size={16} />
@@ -476,6 +606,11 @@ export function ProAgenda({
           today={today}
           placedByDay={placedByDay}
           allDayEvents={allDayEvents}
+          moreLabel={labels.more}
+          maxChips={monthChips}
+          onDayClick={onDayClick}
+          onEventClick={onEventClick}
+          onAllDayEventClick={onAllDayEventClick}
         />
       ) : (
         <div className="pro-agenda__body">
@@ -492,7 +627,7 @@ export function ProAgenda({
               <button
                 type="button"
                 className="pro-agenda__all-day-toggle"
-                aria-label={allDayExpanded ? "Collapse all-day events" : "Expand all-day events"}
+                aria-label={allDayExpanded ? labels.collapseAllDay : labels.expandAllDay}
                 aria-expanded={allDayExpanded}
                 onClick={() => setAllDayExpanded((current) => !current)}
               >
@@ -512,7 +647,7 @@ export function ProAgenda({
                     strokeLinejoin="round"
                   />
                 </svg>
-                <span className="pro-agenda__all-day-label">all-day</span>
+                <span className="pro-agenda__all-day-label">{labels.allDay}</span>
               </button>
             </div>
             <div className="pro-agenda__days">
@@ -547,6 +682,8 @@ export function ProAgenda({
                             "--pro-agenda-event-accent": item.event.color ?? DEFAULT_ACCENT,
                           } as CSSProperties
                         }
+                        onClick={() => onAllDayEventClick?.(item.event)}
+                        onKeyDown={onActivate(() => onAllDayEventClick?.(item.event))}
                       >
                         {item.event.title}
                       </div>
@@ -557,9 +694,7 @@ export function ProAgenda({
                         className="pro-agenda__all-day-summary"
                         style={{ gridColumn: index + 1 }}
                       >
-                        {allDayCounts[index] > 0
-                          ? `${allDayCounts[index]} event${allDayCounts[index] > 1 ? "s" : ""}`
-                          : ""}
+                        {allDayCounts[index] ? labels.allDayCount(allDayCounts[index]) : ""}
                       </span>
                     ))}
               </div>
@@ -624,6 +759,13 @@ export function ProAgenda({
                       data-date={key}
                       data-weekend={isWeekend(day) || undefined}
                       aria-hidden={hidden || undefined}
+                      onClick={(event: MouseEvent<HTMLElement>) => {
+                        if (!onSlotClick) return;
+                        // 1 分钟 = 1px：按指针在列里的纵向位置算时间，对齐到 15 分钟
+                        const rect = event.currentTarget.getBoundingClientRect();
+                        const raw = Math.round((event.clientY - rect.top) / 15) * 15;
+                        onSlotClick({ date: key, startMinutes: Math.max(0, Math.min(23 * 60 + 45, raw)) });
+                      }}
                     >
                       {Array.from({ length: HOURS }, (_, hour) => (
                         <div key={hour} className="pro-agenda__time-slot" data-slot-index={hour} />
@@ -661,6 +803,11 @@ export function ProAgenda({
                                 "--pro-agenda-event-accent": event.color ?? DEFAULT_ACCENT,
                               } as CSSProperties
                             }
+                            onClick={(clickEvent: MouseEvent<HTMLElement>) => {
+                              clickEvent.stopPropagation();
+                              onEventClick?.(event);
+                            }}
+                            onKeyDown={onActivate(() => onEventClick?.(event))}
                           >
                             <span className="pro-agenda__event-title">{event.title}</span>
                             <span className="pro-agenda__event-time">
@@ -693,11 +840,21 @@ function ProAgendaMonth({
   today,
   placedByDay,
   allDayEvents,
+  moreLabel,
+  maxChips,
+  onDayClick,
+  onEventClick,
+  onAllDayEventClick,
 }: {
   anchor: Date;
   today: Date;
   placedByDay: Map<string, PlacedEvent[]>;
   allDayEvents: ProAgendaAllDayEvent[];
+  moreLabel: (count: number) => string;
+  maxChips: number;
+  onDayClick?: (day: Date) => void;
+  onEventClick?: (event: ProAgendaEvent) => void;
+  onAllDayEventClick?: (event: ProAgendaAllDayEvent) => void;
 }) {
   const cells = useMemo(() => {
     const first = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
@@ -718,8 +875,6 @@ function ProAgendaMonth({
     }
     return map;
   }, [allDayEvents]);
-
-  const MAX_CHIPS = 3;
 
   return (
     <div className="pro-agenda__month">
@@ -743,6 +898,7 @@ function ProAgendaMonth({
               color: event.color,
               allDay: true,
               time: "",
+              open: () => onAllDayEventClick?.(event),
             })),
             ...timed.map((item) => ({
               id: `event-${item.event.id}`,
@@ -750,9 +906,10 @@ function ProAgendaMonth({
               color: item.event.color,
               allDay: false,
               time: formatMinutes(item.start),
+              open: () => onEventClick?.(item.event),
             })),
           ];
-          const visible = chips.slice(0, MAX_CHIPS);
+          const visible = chips.slice(0, maxChips);
           const hidden = chips.length - visible.length;
           return (
             <div
@@ -760,6 +917,7 @@ function ProAgendaMonth({
               className="pro-agenda__month-cell"
               data-outside={outside || undefined}
               data-weekend={isWeekend(day) || undefined}
+              onClick={() => onDayClick?.(day)}
             >
               <span className="pro-agenda__month-date" data-today={isSameDay(day, today) || undefined}>
                 {day.getDate()}
@@ -771,6 +929,10 @@ function ProAgendaMonth({
                     className="pro-agenda__month-event"
                     data-all-day={chip.allDay || undefined}
                     style={{ "--pro-agenda-event-accent": chip.color ?? DEFAULT_ACCENT } as CSSProperties}
+                    onClick={(event: MouseEvent<HTMLElement>) => {
+                      event.stopPropagation();
+                      chip.open();
+                    }}
                   >
                     <span className="pro-agenda__month-event-title">{chip.title}</span>
                     {chip.allDay ? null : (
@@ -778,7 +940,7 @@ function ProAgendaMonth({
                     )}
                   </div>
                 ))}
-                {hidden > 0 ? <span className="pro-agenda__month-more">+{hidden} more</span> : null}
+                {hidden > 0 ? <span className="pro-agenda__month-more">{moreLabel(hidden)}</span> : null}
               </div>
             </div>
           );

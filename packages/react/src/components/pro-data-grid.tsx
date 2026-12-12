@@ -433,9 +433,13 @@ function DragStory() {
   const [rows, setRows] = useState(TASKS);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
+  // 落点线：在目标行上半 → 插到它前面；下半 → 插到它后面（与官方「拖到两行之间」一致）
+  const [dropPos, setDropPos] = useState<"before" | "after" | null>(null);
+  const [settled, setSettled] = useState<number | null>(null);
   const [grabbed, setGrabbed] = useState<number | null>(null);
   const dragRef = useRef<number | null>(null);
   const overRef = useRef<number | null>(null);
+  const dropPosRef = useRef<"before" | "after" | null>(null);
 
   const move = useCallback((from: number, to: number) => {
     setRows((current) => {
@@ -445,6 +449,9 @@ function DragStory() {
       next.splice(to, 0, item);
       return next;
     });
+    // 落位后给被移动的行一个短暂的「落定」反馈（官方同样在 drop 后有一次轻微的位移/底色过渡）
+    setSettled(to);
+    window.setTimeout(() => setSettled((current) => (current === to ? null : current)), 340);
   }, []);
 
   // 指针拖拽：RAC 的 Row 不接受 draggable / onDrag*，所以用指针事件 + elementFromPoint 定位落点。
@@ -453,27 +460,43 @@ function DragStory() {
     (index: number) => {
       dragRef.current = index;
       overRef.current = index;
+      dropPosRef.current = "before";
       setDragIndex(index);
       setOverIndex(index);
+      setDropPos("before");
       const onMove = (event: PointerEvent) => {
         const target = document.elementFromPoint(event.clientX, event.clientY);
         const row = target?.closest("tr");
         const handle = row?.querySelector<HTMLElement>("[data-drag-index]");
         const next = handle === null || handle === undefined ? null : Number(handle.dataset.dragIndex);
+        const pos: "before" | "after" | null =
+          next === null || row == null
+            ? null
+            : event.clientY < row.getBoundingClientRect().top + row.getBoundingClientRect().height / 2
+              ? "before"
+              : "after";
         overRef.current = next;
+        dropPosRef.current = pos;
         setOverIndex(next);
+        setDropPos(pos);
       };
       const onUp = () => {
         window.removeEventListener("pointermove", onMove);
         window.removeEventListener("pointerup", onUp);
         window.removeEventListener("pointercancel", onUp);
-        if (dragRef.current !== null && overRef.current !== null && dragRef.current !== overRef.current) {
-          move(dragRef.current, overRef.current);
+        const from = dragRef.current;
+        const over = overRef.current;
+        if (from !== null && over !== null && from !== over) {
+          let to = over + (dropPosRef.current === "after" ? 1 : 0);
+          if (from < to) to -= 1;
+          move(from, to);
         }
         dragRef.current = null;
         overRef.current = null;
+        dropPosRef.current = null;
         setDragIndex(null);
         setOverIndex(null);
+        setDropPos(null);
       };
       window.addEventListener("pointermove", onMove);
       window.addEventListener("pointerup", onUp);
@@ -513,7 +536,12 @@ function DragStory() {
                   className={[
                     "pro-data-grid__row",
                     dragIndex === index ? "pro-data-grid__row--dragging" : "",
-                    overIndex === index && dragIndex !== index ? "pro-data-grid__row--drop-target" : "",
+                    overIndex === index && dragIndex !== index
+                      ? dropPos === "after"
+                        ? "pro-data-grid__row--drop-after"
+                        : "pro-data-grid__row--drop-before"
+                      : "",
+                    settled === index ? "pro-data-grid__row--settled" : "",
                     grabbed === index ? "pro-data-grid__row--grabbed" : "",
                   ]
                     .filter(Boolean)

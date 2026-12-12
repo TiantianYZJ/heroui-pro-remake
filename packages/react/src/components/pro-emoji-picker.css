@@ -166,7 +166,7 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: 4px 9px 40px;
+  padding: 8px 9px 40px;
   scrollbar-width: none;
 }
 .pro-emoji-picker__grid::-webkit-scrollbar { display: none; }
@@ -195,7 +195,11 @@
 .pro-emoji-picker__item:focus-visible { background-color: var(--pro-soft); }
 .pro-emoji-picker__item:active { transform: scale(0.92); }
 .pro-emoji-picker__item:focus-visible { outline: 2px solid var(--pro-primary); outline-offset: -2px; }
-.pro-emoji-picker__item[aria-selected="true"] { background-color: var(--pro-soft); }
+/* 官方默认态：选中项 = soft 底 + 2px 白隙 + 2px 主题色外环（实测 box-shadow 0 0 0 2px surface, 0 0 0 4px primary） */
+.pro-emoji-picker__item[aria-selected="true"] {
+  background-color: var(--pro-soft);
+  box-shadow: 0 0 0 2px var(--pro-surface), 0 0 0 4px var(--pro-primary);
+}
 .pro-emoji-picker__empty { grid-column: 1 / -1; padding: 24px 0; font-size: 14px; line-height: 20px; color: var(--pro-muted); text-align: center; }
 
 /* 分类页签：栏高 41、内距 6·4、gap 8 */

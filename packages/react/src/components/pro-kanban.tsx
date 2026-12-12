@@ -1,10 +1,13 @@
-// HeroUI Pro 复刻 · Kanban（2026-12-05）
+// HeroUI Pro 复刻 · Kanban（2026-12-05；2026-12-12 升级为可承载真实数据）
 // 官方实测（Storybook）：根横向滚动、列间 gap 16；列宽 405、表头 44 高 / 内距 6·4 / gap 8（状态图标 16、标题 14·20·600、计数 12·16·500、两个操作钮）；
 // 列体圆角 20、底色 soft 40%，内含最高 600 的纵向滚动区 + 内距 8 的「Add a task」（389×36 / 圆角 24 / 14·20·500）；
 // 卡片 389 宽圆角 12，内容白底、内距 12、gap 8；封面 h-32 圆角 8；标题 14·600；描述 14·20 muted 两行截断；
 // 标签胶囊 20 高 / 内距 0·4 / 圆角 16 / 12·20·500，底色为色值 15%；进度条 8 高 + 12·16 百分比；页脚重叠头像 + 评论 / 附件计数（12·16，gap 10）。
-// 拖拽用原生 HTML5 拖放实现（跨列移动），封面用渐变色块代替外链图片。
-import { useRef, useState, type DragEvent, type ReactNode } from "react";
+// 拖拽用原生 HTML5 拖放实现（跨列移动 + 同列排序，落点有插入线），封面默认用渐变色块代替外链图片。
+// 2026-12-12 升级（全部向后兼容，默认值不变，实验室示例不受影响）：
+//   onCardClick / 对象形态的 assignees（真实头像）/ coverUrl（图片封面）/ meta（标题右侧小字）/
+//   onAddColumn / onColumnMenu / fill（铺满父容器高度）/ labels（文案）。
+import { Fragment, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
 import { MessageCircle, MoreHorizontal, Paperclip, Plus } from "lucide-react";
 import "../styles/pro.css";
 import "./pro-kanban.css";
@@ -16,18 +19,27 @@ export interface ProKanbanTag {
   tone: ProKanbanTone;
 }
 
+/** 负责人：字符串 = 首字母色块（实验室示例）；对象 = 带真实头像的成员。 */
+export type ProKanbanAssignee = string | { id: string; name: string; avatarUrl?: string };
+
 export interface ProKanbanCard {
   id: string;
   title: string;
   description?: string;
   /** 封面渐变（CSS background 值） */
   cover?: string;
+  /** 封面图片地址；给了就渲染图片（优先于 cover） */
+  coverUrl?: string;
   tags?: ProKanbanTag[];
   /** 0–100，不传则不显示进度条 */
   progress?: number;
-  assignees?: string[];
+  assignees?: ProKanbanAssignee[];
   comments?: number;
   attachments?: number;
+  /** 标题右侧的小字（如截止时间） */
+  meta?: string;
+  /** 小字的语义色，默认 neutral */
+  metaTone?: "neutral" | "warning" | "danger";
 }
 
 export interface ProKanbanColumn {
@@ -37,14 +49,56 @@ export interface ProKanbanColumn {
   cards: ProKanbanCard[];
 }
 
+export interface ProKanbanLabels {
+  /** 列底部的添加按钮，默认 "Add a task" */
+  addCard?: string;
+  /** 列头「+」的无障碍文案，参数是列名 */
+  addCardAria?: (columnTitle: string) => string;
+  /** 列头「···」的无障碍文案，参数是列名 */
+  columnMenuAria?: (columnTitle: string) => string;
+  /** 末尾「添加列」按钮的文案 */
+  addColumn?: string;
+  /** 空列的占位文案；不传就不显示占位 */
+  emptyColumn?: string;
+}
+
 export interface ProKanbanProps {
   columns: ProKanbanColumn[];
   size?: "sm" | "md" | "lg";
+  /** 拖拽落下后触发，参数是移动后的完整列（含新的列内顺序） */
   onChange?: (columns: ProKanbanColumn[]) => void;
+  /** 谁被拖到了哪（父级据此落库；不要再从 onChange 里猜，列里其它卡片的位置也会变） */
+  onCardMove?: (cardId: string, from: string, to: string, index: number) => void;
   onAddCard?: (columnId: string) => void;
   /** 列宽，默认 405 */
   columnWidth?: number;
+  /** 点卡片；给了之后卡片可聚焦，回车 / 空格也能打开 */
+  onCardClick?: (cardId: string) => void;
+  onAddColumn?: () => void;
+  /** 列头「···」；第二个参数是按钮本身，用来给浮层定位 */
+  onColumnMenu?: (columnId: string, anchor: HTMLElement) => void;
+  /** 铺满父容器高度：列内滚动区随父容器伸缩（页面里用）；默认按官方的 600 上限 */
+  fill?: boolean;
+  labels?: ProKanbanLabels;
+  /** 只读（没有编辑权的成员）：不拖拽，也不出「添加任务」「添加列」与列菜单 */
+  readOnly?: boolean;
+  /** 只关拖拽（页面里有筛选、隐藏了一部分卡片时落点算不准）；默认可拖 */
+  dragEnabled?: boolean;
+  /** 末尾「添加列」收成 44px 的图标钮（页面里列多、横向空间紧时用） */
+  addColumnCompact?: boolean;
+  /** 自己渲染列头的「···」（页面里直接放 Popover 的触发器，菜单锚点就落在按钮上） */
+  columnMenuTrigger?: (columnId: string, column: ProKanbanColumn) => ReactNode;
 }
+
+const DEFAULT_LABELS: Required<ProKanbanLabels> = {
+  addCard: "Add a task",
+  addCardAria: (title) => `在「${title}」新建卡片`,
+  columnMenuAria: (title) => `「${title}」更多操作`,
+  addColumn: "Add a column",
+  emptyColumn: "",
+};
+
+const AVATAR_TONES = ["oklch(0.72 0.15 300)", "oklch(0.75 0.16 80)", "oklch(0.7 0.15 160)", "oklch(0.68 0.17 30)"];
 
 function Indicator({ tone }: { tone: ProKanbanTone }) {
   if (tone === "warning") {
@@ -71,12 +125,27 @@ function Indicator({ tone }: { tone: ProKanbanTone }) {
 }
 
 function Card({ card, size }: { card: ProKanbanCard; size: "sm" | "md" | "lg" }) {
+  const cover = card.coverUrl ? (
+    <img className="pro-kanban__cover-img" src={card.coverUrl} alt="" loading="lazy" draggable={false} />
+  ) : card.cover ? (
+    <div className="pro-kanban__cover" style={{ background: card.cover }} aria-hidden="true" />
+  ) : null;
+  const title = <h4 className="pro-kanban__card-title">{card.title}</h4>;
   return (
     <article className={`pro-kanban__card pro-kanban__card--${size}`} data-slot="kanban-card">
       <div className="pro-kanban__card-content" data-slot="kanban-card-content">
-        {card.cover ? <div className="pro-kanban__cover" style={{ background: card.cover }} aria-hidden="true" /> : null}
+        {cover}
         <div className="pro-kanban__text">
-          <h4 className="pro-kanban__card-title">{card.title}</h4>
+          {card.meta !== undefined ? (
+            <div className="pro-kanban__title-row">
+              {title}
+              <span className="pro-kanban__card-meta" data-tone={card.metaTone ?? "neutral"}>
+                {card.meta}
+              </span>
+            </div>
+          ) : (
+            title
+          )}
           {card.description ? <p className="pro-kanban__card-desc">{card.description}</p> : null}
           {card.tags && card.tags.length > 0 ? (
             <div className="pro-kanban__tags">
@@ -98,11 +167,29 @@ function Card({ card, size }: { card: ProKanbanCard; size: "sm" | "md" | "lg" })
           {card.assignees?.length || card.comments !== undefined || card.attachments !== undefined ? (
             <div className="pro-kanban__footer">
               <span className="pro-kanban__avatars">
-                {card.assignees?.map((name, index) => (
-                  <span key={`${name}-${index}`} className="pro-kanban__avatar" style={{ background: ["oklch(0.72 0.15 300)", "oklch(0.75 0.16 80)", "oklch(0.7 0.15 160)", "oklch(0.68 0.17 30)"][index % 4] }} role="img" aria-label={name}>
-                    {name.slice(0, 1)}
-                  </span>
-                ))}
+                {card.assignees?.map((who, index) =>
+                  typeof who === "string" ? (
+                    <span key={`${who}-${index}`} className="pro-kanban__avatar" style={{ background: AVATAR_TONES[index % 4] }} role="img" aria-label={who}>
+                      {who.slice(0, 1)}
+                    </span>
+                  ) : (
+                    <span key={who.id} className="pro-kanban__avatar pro-kanban__avatar--img" role="img" aria-label={who.name}>
+                      {who.name.slice(0, 1)}
+                      {who.avatarUrl ? (
+                        <img
+                          src={who.avatarUrl}
+                          alt=""
+                          loading="lazy"
+                          draggable={false}
+                          onError={(event) => {
+                            // 头像取不到（没绑 GitHub / 离线）：露出下面的首字母
+                            event.currentTarget.dataset.failed = "true";
+                          }}
+                        />
+                      ) : null}
+                    </span>
+                  ),
+                )}
               </span>
               <span className="pro-kanban__stats">
                 {card.comments !== undefined ? (
@@ -126,11 +213,33 @@ function Card({ card, size }: { card: ProKanbanCard; size: "sm" | "md" | "lg" })
   );
 }
 
-export function ProKanban({ columns, size = "md", onChange, onAddCard, columnWidth = 405 }: ProKanbanProps) {
+export function ProKanban({
+  columns,
+  size = "md",
+  onChange,
+  onCardMove,
+  onAddCard,
+  columnWidth = 405,
+  onCardClick,
+  onAddColumn,
+  onColumnMenu,
+  fill = false,
+  labels: labelOverrides,
+  readOnly = false,
+  dragEnabled = true,
+  addColumnCompact = false,
+  columnMenuTrigger,
+}: ProKanbanProps) {
+  const canDrag = !readOnly && dragEnabled;
   const scroller = useRef<HTMLDivElement>(null);
+  /** 拖拽刚结束的一小段时间里不响应点击（部分浏览器拖完还会补一次 click） */
+  const justDragged = useRef(0);
   const [edge, setEdge] = useState({ left: false, right: false });
   const [drag, setDrag] = useState<{ cardId: string; from: string } | null>(null);
   const [over, setOver] = useState<string | null>(null);
+  /** 落点：目标列 + 「去掉被拖卡片后」的插入序号 */
+  const [dropAt, setDropAt] = useState<{ columnId: string; index: number } | null>(null);
+  const labels: Required<ProKanbanLabels> = { ...DEFAULT_LABELS, ...labelOverrides };
 
   const onScroll = () => {
     const el = scroller.current;
@@ -138,65 +247,167 @@ export function ProKanban({ columns, size = "md", onChange, onAddCard, columnWid
     setEdge({ left: el.scrollLeft > 4, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 });
   };
 
-  const move = (cardId: string, from: string, to: string) => {
-    if (from === to) return;
+  const move = (cardId: string, from: string, to: string, index: number) => {
     const next = columns.map((column) => ({ ...column, cards: [...column.cards] }));
     const source = next.find((column) => column.id === from);
     const target = next.find((column) => column.id === to);
-    const index = source?.cards.findIndex((card) => card.id === cardId) ?? -1;
-    if (!source || !target || index < 0) return;
-    const [card] = source.cards.splice(index, 1);
+    const fromIndex = source?.cards.findIndex((card) => card.id === cardId) ?? -1;
+    if (!source || !target || fromIndex < 0) return;
+    const [card] = source.cards.splice(fromIndex, 1);
     if (!card) return;
-    target.cards.push(card);
+    const rest = target.cards.filter((item) => item.id !== cardId);
+    const at = Math.max(0, Math.min(index, rest.length));
+    rest.splice(at, 0, card);
+    target.cards = rest;
+    if (from === to && at === fromIndex) return;
     onChange?.(next);
+    onCardMove?.(cardId, from, to, at);
+  };
+
+  /** 按指针位置算插入序号：落在每张卡片中线之前就插在它前面，否则排到末尾。 */
+  const onColumnDragOver = (event: DragEvent<HTMLElement>, column: ProKanbanColumn) => {
+    if (!canDrag) return;
+    event.preventDefault();
+    setOver(column.id);
+    const list = event.currentTarget.querySelector<HTMLElement>(".pro-kanban__cards");
+    if (!list) return;
+    const wraps = Array.from(list.children).filter((el) => el.classList.contains("pro-kanban__card-wrap")) as HTMLElement[];
+    let index = wraps.length;
+    for (let i = 0; i < wraps.length; i += 1) {
+      const rect = wraps[i].getBoundingClientRect();
+      if (event.clientY < rect.top + rect.height / 2) {
+        index = i;
+        break;
+      }
+    }
+    const dragIndex = drag ? wraps.findIndex((wrap) => wrap.dataset.cardId === drag.cardId) : -1;
+    const insertAt = dragIndex >= 0 && index > dragIndex ? index - 1 : index;
+    setDropAt((current) =>
+      current && current.columnId === column.id && current.index === insertAt ? current : { columnId: column.id, index: insertAt },
+    );
+  };
+
+  /** 列还在拖拽目标里（只是从子元素移到另一个子元素）时不取消高亮。 */
+  const onColumnDragLeave = (event: DragEvent<HTMLElement>, column: ProKanbanColumn) => {
+    const next = event.relatedTarget;
+    if (next instanceof Node && event.currentTarget.contains(next)) return;
+    setOver((current) => (current === column.id ? null : current));
+    setDropAt((current) => (current?.columnId === column.id ? null : current));
   };
 
   const onDrop = (event: DragEvent<HTMLElement>, columnId: string) => {
     event.preventDefault();
+    const index = dropAt?.columnId === columnId ? dropAt.index : Number.MAX_SAFE_INTEGER;
     setOver(null);
-    if (drag) move(drag.cardId, drag.from, columnId);
+    setDropAt(null);
+    if (drag) move(drag.cardId, drag.from, columnId, index);
     setDrag(null);
   };
 
+  /** 插入线画在当前渲染列表的哪个位置（insertAt 要把被拖卡片占的位置换算回来）。 */
+  const lineAt = (column: ProKanbanColumn): number | null => {
+    if (!dropAt || !drag || dropAt.columnId !== column.id) return null;
+    const dragIndex = column.cards.findIndex((card) => card.id === drag.cardId);
+    return dragIndex >= 0 && dropAt.index >= dragIndex ? dropAt.index + 1 : dropAt.index;
+  };
+
   return (
-    <div className={`pro-kanban pro-kanban--${size}`} data-slot="kanban" data-left-scroll={edge.left ? "true" : "false"} data-right-scroll={edge.right ? "true" : "false"}>
+    <div className={`pro-kanban pro-kanban--${size}${fill ? " pro-kanban--fill" : ""}${canDrag ? "" : " pro-kanban--static"}`} data-slot="kanban" data-left-scroll={edge.left ? "true" : "false"} data-right-scroll={edge.right ? "true" : "false"}>
       <div className="pro-kanban__columns" ref={scroller} onScroll={onScroll}>
-        {columns.map((column) => (
-          <section key={column.id} className="pro-kanban__column" data-slot="kanban-column" data-over={over === column.id ? "true" : undefined} style={{ width: columnWidth }} onDragOver={(event) => { event.preventDefault(); setOver(column.id); }} onDragLeave={() => setOver((current) => (current === column.id ? null : current))} onDrop={(event) => onDrop(event, column.id)}>
-            <header className="pro-kanban__column-header" data-slot="kanban-column-header">
-              <span className="pro-kanban__indicator" data-tone={column.tone} data-slot="kanban-column-indicator">
-                <Indicator tone={column.tone} />
-              </span>
-              <h3 className="pro-kanban__column-title">{column.title}</h3>
-              <span className="pro-kanban__column-count">{column.cards.length}</span>
-              <div className="pro-kanban__column-actions">
-                <button type="button" className="pro-kanban__action" aria-label={`在「${column.title}」新建卡片`} onClick={() => onAddCard?.(column.id)}>
-                  <Plus size={14} />
-                </button>
-                <button type="button" className="pro-kanban__action" aria-label={`「${column.title}」更多操作`}>
-                  <MoreHorizontal size={14} />
-                </button>
-              </div>
-            </header>
-            <div className="pro-kanban__body" data-slot="kanban-column-body">
-              <div className="pro-kanban__scroll" data-slot="kanban-scroll-shadow">
-                <div className="pro-kanban__cards">
-                  {column.cards.map((card) => (
-                    <div key={card.id} className="pro-kanban__card-wrap" draggable onDragStart={() => setDrag({ cardId: card.id, from: column.id })} onDragEnd={() => { setDrag(null); setOver(null); }}>
-                      <Card card={card} size={size} />
-                    </div>
-                  ))}
+        {columns.map((column) => {
+          const at = lineAt(column);
+          return (
+            <section key={column.id} className="pro-kanban__column" data-slot="kanban-column" data-over={over === column.id ? "true" : undefined} style={{ width: columnWidth }} onDragOver={(event) => onColumnDragOver(event, column)} onDragLeave={(event) => onColumnDragLeave(event, column)} onDrop={(event) => onDrop(event, column.id)}>
+              <header className="pro-kanban__column-header" data-slot="kanban-column-header">
+                <span className="pro-kanban__indicator" data-tone={column.tone} data-slot="kanban-column-indicator">
+                  <Indicator tone={column.tone} />
+                </span>
+                <h3 className="pro-kanban__column-title">{column.title}</h3>
+                <span className="pro-kanban__column-count">{column.cards.length}</span>
+                {!readOnly && (
+                  <div className="pro-kanban__column-actions">
+                    <button type="button" className="pro-kanban__action" aria-label={labels.addCardAria(column.title)} onClick={() => onAddCard?.(column.id)}>
+                      <Plus size={14} />
+                    </button>
+                    {columnMenuTrigger !== undefined ? (
+                      columnMenuTrigger(column.id, column)
+                    ) : (
+                      <button type="button" className="pro-kanban__action" aria-label={labels.columnMenuAria(column.title)} onClick={(event) => onColumnMenu?.(column.id, event.currentTarget)}>
+                        <MoreHorizontal size={14} />
+                      </button>
+                    )}
+                  </div>
+                )}
+              </header>
+              <div className="pro-kanban__body" data-slot="kanban-column-body">
+                <div className="pro-kanban__scroll" data-slot="kanban-scroll-shadow">
+                  <div className="pro-kanban__cards">
+                    {at === 0 ? <div className="pro-kanban__drop-line" aria-hidden="true" /> : null}
+                    {column.cards.map((card, index) => (
+                      <Fragment key={card.id}>
+                        {at !== null && at === index && index > 0 ? <div className="pro-kanban__drop-line" aria-hidden="true" /> : null}
+                        <div
+                          className="pro-kanban__card-wrap"
+                          data-card-id={card.id}
+                          data-dragging={drag?.cardId === card.id ? "true" : undefined}
+                          draggable={canDrag}
+                          role={onCardClick ? "button" : undefined}
+                          tabIndex={onCardClick ? 0 : undefined}
+                          onDragStart={() => setDrag({ cardId: card.id, from: column.id })}
+                          onDragEnd={() => {
+                            setDrag(null);
+                            setOver(null);
+                            setDropAt(null);
+                            justDragged.current = Date.now();
+                          }}
+                          onClick={() => {
+                            if (!onCardClick || Date.now() - justDragged.current < 200) return;
+                            onCardClick(card.id);
+                          }}
+                          onKeyDown={
+                            onCardClick
+                              ? (event: KeyboardEvent<HTMLElement>) => {
+                                  if (event.key !== "Enter" && event.key !== " ") return;
+                                  event.preventDefault();
+                                  onCardClick(card.id);
+                                }
+                              : undefined
+                          }
+                        >
+                          <Card card={card} size={size} />
+                        </div>
+                      </Fragment>
+                    ))}
+                    {at !== null && at === column.cards.length ? <div className="pro-kanban__drop-line" aria-hidden="true" /> : null}
+                    {column.cards.length === 0 && at === null && labels.emptyColumn !== "" ? (
+                      <div className="pro-kanban__empty">{labels.emptyColumn}</div>
+                    ) : null}
+                  </div>
                 </div>
+                {!readOnly && (
+                  <div className="pro-kanban__add">
+                    <button type="button" className="pro-kanban__add-button" onClick={() => onAddCard?.(column.id)}>
+                      <Plus size={14} />
+                      {labels.addCard}
+                    </button>
+                  </div>
+                )}
               </div>
-              <div className="pro-kanban__add">
-                <button type="button" className="pro-kanban__add-button" onClick={() => onAddCard?.(column.id)}>
-                  <Plus size={14} />
-                  Add a task
-                </button>
-              </div>
-            </div>
-          </section>
-        ))}
+            </section>
+          );
+        })}
+        {onAddColumn && !readOnly ? (
+          <button
+            type="button"
+            className={`pro-kanban__add-column${addColumnCompact ? " pro-kanban__add-column--compact" : ""}`}
+            aria-label={addColumnCompact ? labels.addColumn : undefined}
+            title={addColumnCompact ? labels.addColumn : undefined}
+            onClick={onAddColumn}
+          >
+            <Plus size={16} />
+            {addColumnCompact ? null : labels.addColumn}
+          </button>
+        ) : null}
       </div>
     </div>
   );

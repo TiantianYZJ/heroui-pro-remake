@@ -111,9 +111,9 @@
 .pro-kanban__tag[data-tone="warning"] { color: oklch(0.5152 0.0823 71.3); background-color: color-mix(in oklab, oklch(0.7819 0.1585 72.3) 15%, transparent); }
 .pro-kanban__tag[data-tone="danger"] { color: oklch(0.55 0.2 25); background-color: color-mix(in oklab, var(--pro-danger) 15%, transparent); }
 .pro-kanban__tag[data-tone="accent"] { color: var(--pro-primary); background-color: color-mix(in oklab, var(--pro-primary) 15%, transparent); }
-html[data-color-mode="dark"] .pro-lab .pro-kanban__tag[data-tone="success"] { color: var(--pro-success); }
-html[data-color-mode="dark"] .pro-lab .pro-kanban__tag[data-tone="warning"] { color: oklch(0.7819 0.1585 72.3); }
-html[data-color-mode="dark"] .pro-lab .pro-kanban__tag[data-tone="danger"] { color: var(--pro-danger); }
+html[data-color-mode="dark"] :is(.pro-lab, .pro-app) .pro-kanban__tag[data-tone="success"] { color: var(--pro-success); }
+html[data-color-mode="dark"] :is(.pro-lab, .pro-app) .pro-kanban__tag[data-tone="warning"] { color: oklch(0.7819 0.1585 72.3); }
+html[data-color-mode="dark"] :is(.pro-lab, .pro-app) .pro-kanban__tag[data-tone="danger"] { color: var(--pro-danger); }
 
 .pro-kanban__progress-row { display: flex; align-items: center; gap: 8px; }
 .pro-kanban__progress { flex: 1; height: 8px; overflow: hidden; border-radius: 4px; background-color: var(--pro-soft); }
@@ -167,3 +167,99 @@ html[data-color-mode="dark"] .pro-lab .pro-kanban__tag[data-tone="danger"] { col
 .pro-kanban__add-button:focus-visible { outline: 2px solid var(--pro-primary); outline-offset: 2px; }
 
 .pro-kanban-demo__sizes { display: flex; flex-direction: column; gap: 32px; }
+
+/* ---- 2026-12-12 升级：承载真实数据的页面用；实验室的默认外观不受影响 ---- */
+/* 铺满父容器：列内滚动区随高度伸缩（默认仍是官方的 600 上限） */
+.pro-kanban--fill { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.pro-kanban--fill .pro-kanban__columns { flex: 1 1 0%; min-height: 0; }
+.pro-kanban--fill .pro-kanban__column { max-height: 100%; }
+.pro-kanban--fill .pro-kanban__scroll { flex: 1 1 0%; max-height: none; min-height: 0; }
+
+/* 图片封面：与渐变封面同一位置、同一圆角 */
+.pro-kanban__cover-img { display: block; width: 100%; height: 128px; border-radius: 8px; object-fit: cover; }
+.pro-kanban--sm .pro-kanban__cover-img { height: 96px; }
+.pro-kanban--lg .pro-kanban__cover-img { height: 160px; }
+
+/* 标题行：标题 + 右侧小字（基线对齐） */
+.pro-kanban__title-row { display: flex; align-items: baseline; gap: 8px; }
+.pro-kanban__title-row .pro-kanban__card-title { flex: 1 1 auto; min-width: 0; }
+.pro-kanban__card-meta { flex: none; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--pro-muted); font-variant-numeric: tabular-nums; }
+.pro-kanban__card-meta[data-tone="warning"] { color: oklch(0.7819 0.1585 72.3); }
+.pro-kanban__card-meta[data-tone="danger"] { color: var(--pro-danger); }
+html[data-color-mode="dark"] :is(.pro-lab, .pro-app) .pro-kanban__card-meta[data-tone="neutral"] { color: color-mix(in oklab, var(--pro-muted) 85%, white); }
+
+/* 真实头像：沿用重叠圆头像的尺寸与描边；首字母垫在下面，图片盖在上面，加载失败就露出首字母 */
+.pro-kanban__avatar--img { position: relative; overflow: hidden; background-color: var(--pro-soft); }
+.pro-kanban__avatar--img img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.pro-kanban__avatar--img img[data-failed] { display: none; }
+
+/* 拖拽：落点插入线、被拖的卡片半透明、可点卡片的键盘焦点 */
+.pro-kanban__drop-line { flex: none; height: 2px; margin: 0 4px; border-radius: 1px; background-color: var(--pro-primary); }
+.pro-kanban__card-wrap[data-dragging="true"] { opacity: 0.4; }
+.pro-kanban__card-wrap[role="button"]:focus-visible { outline: 2px solid var(--pro-primary); outline-offset: 2px; border-radius: 12px; }
+/* 不可拖（筛选态）：指针不是抓手，卡片只剩点击打开 */
+.pro-kanban--static .pro-kanban__card-wrap { cursor: pointer; }
+
+/* 空列占位 */
+.pro-kanban__empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  border: 1px dashed var(--pro-border);
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--pro-muted);
+}
+
+/* 末尾「添加列」 */
+.pro-kanban__add-column {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 232px;
+  height: 44px;
+  border: 1px dashed var(--pro-border);
+  border-radius: 20px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--pro-muted);
+  cursor: pointer;
+  transition:
+    color 0.12s ease,
+    background-color 0.12s ease,
+    border-color 0.12s ease,
+    transform 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.pro-kanban__add-column:hover { color: var(--pro-fg); background-color: color-mix(in oklab, var(--pro-soft) 40%, transparent); border-color: var(--pro-muted); }
+.pro-kanban__add-column:active { transform: scale(0.98); }
+/* 页面自己放 Popover 触发器时，给它与原生「···」一样的外观 */
+.pro-kanban__action-trigger {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--pro-muted);
+  cursor: pointer;
+  transition:
+    color 0.12s ease,
+    background-color 0.12s ease,
+    transform 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.pro-kanban__action-trigger:hover { color: var(--pro-fg); background-color: color-mix(in oklab, var(--pro-soft) 60%, transparent); }
+.pro-kanban__action-trigger:active { transform: scale(0.94); }
+.pro-kanban__action-trigger:focus-visible { outline: 2px solid var(--pro-primary); outline-offset: 2px; }
+
+/* 紧凑形态：只留加号，与列头同高 */
+.pro-kanban__add-column--compact { width: 44px; height: 44px; border-radius: 12px; }
+.pro-kanban__add-column:focus-visible { outline: 2px solid var(--pro-primary); outline-offset: 2px; }

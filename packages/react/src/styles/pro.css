@@ -522,15 +522,17 @@ html[data-color-mode="dark"] .pro-side-link--active {
 html[data-color-mode="dark"] .pro-lab .pro-kpi { border: 1px solid var(--pro-border); box-shadow: none; }
 .pro-kpi__header { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
 .pro-kpi__icon {
+  /* 2026-12-12 用户：不要 icon 配矩形色块；放大图标、颜色直接给到图标 */
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: 24px;
+  height: 24px;
   display: grid;
   place-items: center;
-  border-radius: 8px;
-  background: color-mix(in oklab, var(--tone) 10%, transparent);
+  border-radius: 0;
+  background: transparent;
   color: var(--tone);
 }
+.pro-kpi__icon > svg { width: 20px; height: 20px; }
 .pro-kpi__icon[data-tone="success"] { --tone: var(--pro-success); }
 .pro-kpi__icon[data-tone="danger"] { --tone: var(--pro-danger); }
 .pro-kpi__icon[data-tone="warning"] { --tone: var(--pro-warning); }

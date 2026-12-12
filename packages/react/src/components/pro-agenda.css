@@ -778,3 +778,10 @@ html[data-color-mode="light"] .pro-agenda {
     transition: none;
   }
 }
+
+/* ---------- 2026-12-12 升级：接了点击回调的页面用 ---------- */
+/* 月视图日期格可点（跳到日视图）时给出指针与 hover 反馈 */
+.pro-agenda[data-day-clickable="true"] .pro-agenda__month-cell { cursor: pointer; transition: box-shadow 0.12s ease; }
+.pro-agenda[data-day-clickable="true"] .pro-agenda__month-cell:hover { box-shadow: inset 0 0 0 1px var(--pro-border); }
+.pro-agenda__month-event { transition: filter 0.12s ease; }
+.pro-agenda[data-day-clickable="true"] .pro-agenda__month-event:hover { filter: brightness(1.08); }
