@@ -1,6 +1,10 @@
 <h1 align="center">HeroUI Pro Remake</h1>
 
 <p align="center">
+  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a>
+</p>
+
+<p align="center">
   <strong>An independent, non-commercial visual study of HeroUI Pro components.</strong><br />
   Built for personal learning and design-system research by
   <a href="https://github.com/TiantianYZJ">TiantianYZJ</a> / PEYT Studio.
@@ -201,7 +205,7 @@ copy. A GitHub Actions workflow in the dashboard repository runs on every push t
 5. runs `pnpm typecheck` in this repository;
 6. commits and pushes only when the extracted files actually changed.
 
-Files intentionally **not** overwritten by the sync: `README.md`, `LICENSE`, `NOTICE`,
+Files intentionally **not** overwritten by the sync: `README.md`, `README.zh-CN.md`, `LICENSE`, `NOTICE`,
 `deploy/`, `scripts/`, `.github/`, `apps/lab`, `packages/react/src/lab/ProLab.tsx`, and
 `packages/react/src/lib/theme.ts`. These are maintained here because they are standalone-lab
 or deployment concerns.
