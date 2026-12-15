@@ -23,6 +23,7 @@ import {
 } from "react";
 import { Button, ScrollShadow } from "@heroui/react";
 import { ChevronLeft, ChevronRight } from "@gravity-ui/icons";
+import { AppTooltip } from "./AppTooltip";
 // 先引 pro.css 再引本组件样式：保证组件样式在通用样式之后加载，开发与构建的层叠顺序一致
 import "../styles/pro.css";
 import "./pro-carousel.css";
@@ -293,42 +294,47 @@ export function ProCarousel({
         </div>
         {showArrows && (
           <>
-            <Button
-              isIconOnly
-              size="sm"
-              variant="tertiary"
-              className="pro-carousel__arrow pro-carousel__arrow--previous"
-              aria-label="Previous slide"
-              isDisabled={disableEdgeArrows && !ring && index <= 0}
-              onPress={previous}
-            >
-              <ChevronLeft width={16} height={16} aria-hidden="true" />
-            </Button>
-            <Button
-              isIconOnly
-              size="sm"
-              variant="tertiary"
-              className="pro-carousel__arrow pro-carousel__arrow--next"
-              aria-label="Next slide"
-              isDisabled={disableEdgeArrows && !ring && index >= maxIndex}
-              onPress={next}
-            >
-              <ChevronRight width={16} height={16} aria-hidden="true" />
-            </Button>
+            <AppTooltip content="Previous slide" direct>
+              <Button
+                isIconOnly
+                size="sm"
+                variant="tertiary"
+                className="pro-carousel__arrow pro-carousel__arrow--previous"
+                aria-label="Previous slide"
+                isDisabled={disableEdgeArrows && !ring && index <= 0}
+                onPress={previous}
+              >
+                <ChevronLeft width={16} height={16} aria-hidden="true" />
+              </Button>
+            </AppTooltip>
+            <AppTooltip content="Next slide" direct>
+              <Button
+                isIconOnly
+                size="sm"
+                variant="tertiary"
+                className="pro-carousel__arrow pro-carousel__arrow--next"
+                aria-label="Next slide"
+                isDisabled={disableEdgeArrows && !ring && index >= maxIndex}
+                onPress={next}
+              >
+                <ChevronRight width={16} height={16} aria-hidden="true" />
+              </Button>
+            </AppTooltip>
           </>
         )}
       </div>
       {showDots && dotCount > 1 && (
         <div className="pro-carousel__dots" role="tablist" aria-label="Slide indicators">
           {Array.from({ length: dotCount }, (_, i) => (
-            <button
-              key={i}
-              type="button"
-              className="pro-carousel__dot"
-              data-selected={i === index ? "true" : undefined}
-              aria-label={`Go to slide ${i + 1}`}
-              onClick={() => goTo(i)}
-            />
+            <AppTooltip key={i} content={`Go to slide ${i + 1}`} triggerStyle={{ flex: "none" }}>
+              <button
+                type="button"
+                className="pro-carousel__dot"
+                data-selected={i === index ? "true" : undefined}
+                aria-label={`Go to slide ${i + 1}`}
+                onClick={() => goTo(i)}
+              />
+            </AppTooltip>
           ))}
         </div>
       )}

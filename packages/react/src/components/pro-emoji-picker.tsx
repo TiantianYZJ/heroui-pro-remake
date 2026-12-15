@@ -3,10 +3,12 @@
 // 内容内距 8、gap 6；搜索行 40 高（右侧 24×24 肤色选择，圆角 6）；网格 6 列、条目 36×36 圆角 8、字号 24·36、悬停 soft 底；
 // 底部页签栏 41 高、内距 6·4、gap 8、12·16，10 个分类（最近 / 表情 / 人物 / 动物 / 食物 / 活动 / 出行 / 物品 / 符号 / 旗帜）。
 // 官方基于 React Aria Select；这里独立实现同样的几何与交互（搜索、分类、肤色、方向键、Esc / 外部点击关闭）。
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ButtonHTMLAttributes, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import { Tooltip } from "@heroui/react";
 import { Search } from "lucide-react";
 import "../styles/pro.css";
 import "./pro-emoji-picker.css";
+import { DenseTooltip } from "./DenseTooltip";
 import { EMOJI_DATASET } from "./emoji-data";
 
 export interface ProEmojiEntry {
@@ -159,20 +161,47 @@ export function ProEmojiPicker({ value, defaultValue = "😀", onChange, size = 
             ))}
           </div>
         ) : null}
-        <div ref={grid} className="pro-emoji-picker__grid" role="listbox" aria-label="表情" onKeyDown={onGridKeyDown}>
-          {shown.length === 0 ? <span className="pro-emoji-picker__empty">没有匹配的表情</span> : null}
-          {shown.map((entry) => (
-            <button key={`${entry.e}-${entry.n}`} type="button" role="option" className="pro-emoji-picker__item" aria-selected={baseOf(entry.e) === baseOf(current)} aria-label={entry.n} title={entry.n} onClick={() => pick(entry)}>
-              {withTone(entry.e, tone)}
-            </button>
-          ))}
-        </div>
+        <DenseTooltip
+          as="div"
+          style={{ display: "flex", flex: "1 1 auto", flexDirection: "column", minHeight: 0 }}
+          contentOf={(cell) => cell.dataset.tipKey ?? null}
+        >
+          <div ref={grid} className="pro-emoji-picker__grid" role="listbox" aria-label="表情" onKeyDown={onGridKeyDown}>
+            {shown.length === 0 ? <span className="pro-emoji-picker__empty">没有匹配的表情</span> : null}
+            {shown.map((entry) => (
+              <button key={`${entry.e}-${entry.n}`} type="button" role="option" className="pro-emoji-picker__item" aria-selected={baseOf(entry.e) === baseOf(current)} aria-label={entry.n} data-tip-key={entry.n} onClick={() => pick(entry)}>
+                {withTone(entry.e, tone)}
+              </button>
+            ))}
+          </div>
+        </DenseTooltip>
       </div>
       <div className="pro-emoji-picker__footer" role="tablist" aria-label="表情分类">
         {all.map((category) => (
-          <button key={category.key} type="button" role="tab" className="pro-emoji-picker__tab" aria-selected={!searching && category.key === tab} aria-label={category.label} title={category.label} onClick={() => { setQuery(""); setTab(category.key); }}>
-            {category.icon}
-          </button>
+          <Tooltip key={category.key} delay={0} closeDelay={0}>
+            <Tooltip.Trigger
+              render={(props) => {
+                const { ref, ...rest } = props;
+                return (
+                  <button
+                    {...(rest as ButtonHTMLAttributes<HTMLButtonElement>)}
+                    ref={ref as Ref<HTMLButtonElement>}
+                    type="button"
+                    role="tab"
+                    className="pro-emoji-picker__tab"
+                    aria-selected={!searching && category.key === tab}
+                    aria-label={category.label}
+                    onClick={() => { setQuery(""); setTab(category.key); }}
+                  >
+                    {category.icon}
+                  </button>
+                );
+              }}
+            />
+            <Tooltip.Content placement="top" offset={6} className="pro-tooltip">
+              {category.label}
+            </Tooltip.Content>
+          </Tooltip>
         ))}
       </div>
     </div>

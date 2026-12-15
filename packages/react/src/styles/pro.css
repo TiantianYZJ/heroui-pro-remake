@@ -864,14 +864,16 @@ html[data-color-mode="dark"] .pro-lab .pro-segment__indicator { border: 1px soli
 .pro-timeline__item:last-child { padding-bottom: 0; }
 .pro-timeline__rail { display: flex; flex-direction: column; align-items: center; position: relative; }
 .pro-timeline__marker {
+  --tl-ring: var(--pro-border);
+  position: relative;
   flex: none;
   width: var(--tl-marker);
   height: var(--tl-marker);
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
-  border: 1px solid var(--pro-border);
+  border-radius: 50%;
+  border: 0;
   background: transparent;
   color: var(--pro-muted);
   font-size: 10px;
@@ -879,11 +881,24 @@ html[data-color-mode="dark"] .pro-lab .pro-segment__indicator { border: 1px soli
   line-height: 15px;
   z-index: 10;
 }
-.pro-timeline__marker[data-status="current"] { border-color: var(--pro-primary); background: color-mix(in oklab, var(--pro-primary) 15%, transparent); color: var(--pro-primary); }
-.pro-timeline__marker[data-status="warning"] { border-color: var(--pro-warning); background: color-mix(in oklab, var(--pro-warning) 12%, transparent); color: var(--pro-warning); }
-.pro-timeline__marker[data-status="success"] { border-color: var(--pro-success); background: color-mix(in oklab, var(--pro-success) 12%, transparent); color: var(--pro-success); }
-.pro-timeline__marker[data-status="danger"] { border-color: var(--pro-danger); background: color-mix(in oklab, var(--pro-danger) 12%, transparent); color: var(--pro-danger); }
-.pro-timeline__dot { width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
+/* 官方 SVG 图标按标记的 55% 渲染；圆环单独由 .pro-timeline__ring 绘制 */
+.pro-timeline__marker > svg:not(.pro-timeline__ring) { position: relative; z-index: 1; width: 55%; height: 55%; display: block; }
+.pro-timeline__ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+  shape-rendering: geometricPrecision;
+}
+.pro-timeline__ring circle { fill: none; stroke: var(--tl-ring); stroke-width: 2.5; }
+.pro-timeline__marker[data-status="current"] { --tl-ring: var(--pro-primary); background: color-mix(in srgb, var(--pro-primary) 15%, transparent); color: var(--pro-primary); }
+.pro-timeline__marker[data-status="warning"] { --tl-ring: color-mix(in srgb, var(--pro-warning) 55%, var(--pro-border)); background: color-mix(in srgb, var(--pro-warning) 12%, transparent); color: var(--pro-warning); }
+.pro-timeline__marker[data-status="success"] { --tl-ring: color-mix(in srgb, var(--pro-success) 55%, var(--pro-border)); background: color-mix(in srgb, var(--pro-success) 12%, transparent); color: var(--pro-success); }
+.pro-timeline__marker[data-status="danger"] { --tl-ring: color-mix(in srgb, var(--pro-danger) 55%, var(--pro-border)); background: color-mix(in srgb, var(--pro-danger) 12%, transparent); color: var(--pro-danger); }
+.pro-timeline__dot { position: relative; z-index: 1; width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
 .pro-timeline__connector {
   position: absolute;
   top: var(--tl-marker);
@@ -4239,16 +4254,12 @@ html[data-color-mode="dark"] .pro-chart-trend { color: color-mix(in oklab, var(-
   .pro-trend-chip,
   .pro-item-card,
   .pro-item-card__icon,
-  .pro-switch__track,
-  .pro-switch__thumb,
   .pro-segment,
   .pro-segment__indicator,
   .pro-segment__item,
-  .pro-timeline__marker,
   .pro-badge,
   .pro-widget,
   .pro-widget__content,
-  .pro-stepper__indicator,
   .pro-command__chip,
   .pro-command__kbd,
   .pro-command__dialog,
@@ -4261,8 +4272,6 @@ html[data-color-mode="dark"] .pro-chart-trend { color: color-mix(in oklab, var(-
   .pro-cell,
   .pro-cell-select__menu,
   .pro-cell-select__option,
-  .pro-cell-switch__track,
-  .pro-cell-switch__thumb,
   .pro-cell-slider__needle,
   .pro-cell-color__popover,
   .pro-cell-color__area,
@@ -4286,7 +4295,6 @@ html[data-color-mode="dark"] .pro-chart-trend { color: color-mix(in oklab, var(-
   .pro-approval,
   .pro-approval__dismiss,
   .pro-approval__option,
-  .pro-approval__radio,
   .pro-approval__input,
   .pro-approval__step,
   .pro-approval__skip,
@@ -4503,3 +4511,23 @@ html[data-color-mode="dark"] .pro-tree-leaf.is-active { background: color-mix(in
     oklch(0.7 0.16 180), oklch(0.7 0.16 240), oklch(0.7 0.16 300), oklch(0.7 0.16 360));
 }
 .pro-inspector__slider.pro-inspector__slider--hue .slider__fill { background: transparent; }
+
+/* 共享 Tooltip 原语（AppTooltip / DenseTooltip，随 pro.css 同步到 HeroUI Pro Remake） */
+/* 高密度 Tooltip 锚点（#25）：绝对定位、不参与布局/焦点；扫格即时切换不做淡入 */
+.pointer-tip-anchor {
+  position: absolute !important;
+  display: block !important;
+  pointer-events: none !important;
+}
+.pointer-tip-content[data-entering="true"],
+.pointer-tip-content[data-exiting="true"] {
+  animation: none !important;
+  transition: none !important;
+}
+.app-tooltip-trigger {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+  vertical-align: middle;
+}

@@ -453,9 +453,16 @@ export function ProModelComposer({
               语音输入
             </Tooltip.Content>
           </Tooltip>
-          <button type="button" className="pro-model-demo__send" aria-label="发送">
-            <ArrowUp width={16} height={16} />
-          </button>
+          <Tooltip delay={0} closeDelay={0}>
+            <Tooltip.Trigger>
+              <button type="button" className="pro-model-demo__send" aria-label="发送">
+                <ArrowUp width={16} height={16} />
+              </button>
+            </Tooltip.Trigger>
+            <Tooltip.Content placement="top" offset={6} className="pro-tooltip">
+              发送
+            </Tooltip.Content>
+          </Tooltip>
         </div>
       </div>
     </div>

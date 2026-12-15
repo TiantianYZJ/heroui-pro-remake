@@ -1,99 +1,108 @@
-/* HeroUI Pro 复刻 · Drawer（2026-12-07）：非模态浮动抽屉，贴在内容区左右边缘。
-   - 关闭态 translateX 出画布（不占布局宽度），打开态滑入；sticky 槽位让它跟随视口。
-   - 面：--pro-surface 浮起 + 1px --pro-border + 大投影；头部 44 高、标题 13.5/600、计数徽标 muted。 */
-.pro-drawer {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  display: flex;
-  flex-direction: column;
-  max-width: calc(100vw - 32px);
-  border: 1px solid var(--pro-border, var(--border));
-  border-radius: 16px;
-  background: var(--pro-surface, var(--surface));
-  box-shadow: var(--shadow-floating-large, 0 18px 48px rgb(0 0 0 / 0.18));
-  overflow: hidden;
-  transition: transform 0.22s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+/* 站内 HeroUI Drawer 统一规范（2026-12-15）：
+   - 头部：56 高、左右 20 内距、底部分隔线；icon 18、标题 14/600、badge 12；
+   - 正文：统一 20 内距；各业务内容根节点不再自己加外距；
+   - 表格属性 / 表单控件在抽屉内统一 36 高、标签 12.5；
+   - 遮罩、滑入、焦点圈定、点击空白 / Esc 收起全部由 HeroUI 提供。 */
+.drawer__dialog.pro-drawer {
+  padding: 0;
+  /* HeroUI Drawer 是 portal 到 body 的，不在 .pro-app--site 作用域内：
+     补上 Pro 令牌，ProStepper / ProTimeline / ProEmpty 在抽屉里才拿到站点语义色。 */
+  --pro-bg: var(--surface);
+  --pro-surface: var(--surface);
+  --pro-surface-secondary: var(--surface-secondary);
+  --pro-surface-tertiary: var(--surface-secondary);
+  --pro-fg: var(--foreground);
+  --pro-muted: var(--muted);
+  --pro-border: var(--border);
+  --pro-divider: var(--border);
+  --pro-separator: var(--border);
+  --pro-soft: var(--surface-secondary);
+  --pro-primary: var(--accent);
+  --pro-success: var(--success);
+  --pro-warning: var(--warning);
+  --pro-danger: var(--danger);
 }
-.pro-drawer--left { left: 0; transform: translateX(calc(-100% - 16px)); }
-.pro-drawer--right { right: 0; transform: translateX(calc(100% + 16px)); }
-.pro-drawer[data-open="true"] { transform: translateX(0); }
-/* 关闭态不接指针事件（否则会挡住画布边缘的拖放） */
-.pro-drawer[data-open="false"] { pointer-events: none; }
-
-.pro-drawer__head {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 10px 10px 14px;
-  border-bottom: 1px solid var(--pro-divider, var(--border));
+.drawer__header.pro-drawer__head {
+  min-height: 56px;
+  gap: 3px;
+  padding: 14px 52px 13px 20px;
+  border-bottom: 1px solid var(--border);
 }
 .pro-drawer__title { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.pro-drawer__title h2 { margin: 0; font-size: 13.5px; font-weight: 600; line-height: 1.3; }
-/* 标题 icon：无底色、直接放大（2026-12-07 用户：抽屉内 icon 不要色块方块） */
+.pro-drawer__title-text {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .pro-drawer__icon {
   flex: none;
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
-  color: var(--pro-muted, var(--muted));
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
 }
-.pro-drawer__icon svg { width: 20px; height: 20px; }
+.pro-drawer__icon svg { width: 18px; height: 18px; }
 .pro-drawer__badge {
   flex: none;
   padding: 0 7px;
   border-radius: 999px;
-  background: var(--pro-soft, var(--surface-secondary));
-  color: var(--pro-muted, var(--muted));
-  font-size: 11.5px;
+  background: var(--surface-secondary);
+  color: var(--muted);
+  font-size: 12px;
   line-height: 20px;
   white-space: nowrap;
 }
-.pro-drawer__close {
-  flex: none;
-  margin-left: auto;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--pro-muted, var(--muted));
-  cursor: pointer;
-  transition:
-    background-color 0.15s var(--ease-out, ease),
-    color 0.15s var(--ease-out, ease),
-    transform 0.15s var(--ease-out, ease);
-}
-.pro-drawer__close:hover { background: var(--pro-soft, var(--surface-secondary)); color: var(--pro-fg, var(--foreground)); }
-.pro-drawer__close:active { transform: scale(0.94); }
-.pro-drawer__close:focus-visible { outline: 2px solid var(--pro-primary, var(--accent)); outline-offset: 1px; }
 .pro-drawer__desc {
-  flex: none;
   margin: 0;
-  padding: 9px 14px 0;
+  color: var(--muted);
   font-size: 12px;
   line-height: 1.45;
-  color: var(--pro-muted, var(--muted));
 }
-.pro-drawer__body {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
+.drawer__body.pro-drawer__body {
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+}
+.drawer__header + .pro-drawer__body { margin-top: 0; }
+
+/* 业务内容根节点统一 20 内距：头部与正文左缘对齐 */
+.pro-drawer__body > .inbox-drawer-content,
+.pro-drawer__body > .inbox-drawer-state,
+.pro-drawer__body > .tb-panel,
+.pro-drawer__body > .sched-system,
+.pro-drawer__body > .ds-palette-scroll,
+.pro-drawer__body > .ds-props-scroll {
+  padding: 20px;
 }
 
-/* 减少动效偏好：直接切换，不做位移 */
-@media (prefers-reduced-motion: reduce) {
-  .pro-drawer { transition: none; }
+/* 抽屉内属性行 / 表单：统一行高、标签列宽与控件高度（参考 HeroUI 表单密度） */
+.pro-drawer .tb-props { gap: 10px; }
+.pro-drawer .tb-prop {
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 12px;
+  min-height: 36px;
 }
+.pro-drawer .tb-prop-label {
+  font-size: 12.5px;
+  line-height: 18px;
+}
+.pro-drawer .prop-select .select__trigger {
+  height: 36px;
+  min-height: 36px;
+}
+.pro-drawer .tb-section-title {
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 18px;
+}
+.pro-drawer .tb-section-title svg { width: 14px; height: 14px; }
 
-/* 抽屉里的空态图标同样不要色块底：直接放大（与标题 icon、条目 icon 同一口径） */
-.pro-drawer .pro-empty__media { background: transparent; color: var(--pro-muted, var(--muted)); }
+/* 空态图标无底色，直接放大（与站内其它抽屉一致） */
+.pro-drawer .pro-empty__media { background: transparent; color: var(--muted); }
 .pro-drawer .pro-empty__media svg { width: 28px; height: 28px; }

@@ -3,8 +3,9 @@
 // 菜单项 36 高 / 内距 6·8 / 圆角 16 / gap 12，激活底色 soft；图标槽 20×20（内 16 图标）；标签 14·20（激活 500、子项 400）；
 // 子项缩进 16、无图标；折叠（icon）宽 56、图标项 40×40 居中；rail 16 宽贴内侧边；触发钮 32×32 圆角 24；
 // 悬浮变体：外距 8 / 圆角 16 / 白底 + 发丝边；内嵌变体：主区外距 8·8·8·0 / 圆角 16 / 白底 + 发丝边。
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type Ref } from "react";
 import { Button, SearchField, Tooltip } from "@heroui/react";
+import { AppTooltip } from "./AppTooltip";
 import {
   BarChart3,
   Bell,
@@ -139,7 +140,7 @@ export function ProSidebar({ children, side = "left", variant = "sidebar", colla
     >
       {children}
       {resizable ? <ProSidebarResizer side={side} /> : null}
-      {collapsible !== "none" ? <ProSidebarRail /> : null}
+      {collapsible !== "none" ? <ProSidebarRail side={side} /> : null}
     </aside>
   );
   if (!isMobile) {
@@ -159,9 +160,31 @@ export function ProSidebar({ children, side = "left", variant = "sidebar", colla
   );
 }
 
-export function ProSidebarRail() {
+export function ProSidebarRail({ side = "left" }: { side?: "left" | "right" }) {
   const { toggle, open } = useProSidebar();
-  return <button type="button" className="pro-sidebar__rail" aria-label="Toggle sidebar" onClick={toggle} aria-expanded={open} />;
+  return (
+    <Tooltip delay={0} closeDelay={0}>
+      <Tooltip.Trigger
+        render={(props) => {
+          const { ref, ...rest } = props;
+          return (
+            <button
+              {...(rest as ButtonHTMLAttributes<HTMLButtonElement>)}
+              ref={ref as Ref<HTMLButtonElement>}
+              type="button"
+              className="pro-sidebar__rail"
+              aria-label="Toggle sidebar"
+              onClick={toggle}
+              aria-expanded={open}
+            />
+          );
+        }}
+      />
+      <Tooltip.Content placement={side === "right" ? "right" : "left"} offset={8} className="pro-tooltip">
+        Toggle sidebar
+      </Tooltip.Content>
+    </Tooltip>
+  );
 }
 
 /** 可拖拽的宽度手柄：贴在侧栏内侧边，拖动改变宽度（180–420）。 */
@@ -169,38 +192,54 @@ export function ProSidebarResizer({ side }: { side: "left" | "right" }) {
   const { width, setWidth } = useProSidebar();
   const start = useRef({ x: 0, w: 0 });
   return (
-    <div
-      className="pro-sidebar__resizer"
-      data-side={side}
-      role="separator"
-      aria-orientation="vertical"
-      aria-label="Resize sidebar"
-      aria-valuenow={width}
-      tabIndex={0}
-      onPointerDown={(event) => {
-        event.currentTarget.setPointerCapture(event.pointerId);
-        start.current = { x: event.clientX, w: width };
-      }}
-      onPointerMove={(event) => {
-        if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
-        const delta = side === "left" ? event.clientX - start.current.x : start.current.x - event.clientX;
-        setWidth(Math.min(420, Math.max(180, start.current.w + delta)));
-      }}
-      onPointerUp={(event) => event.currentTarget.releasePointerCapture(event.pointerId)}
-      onKeyDown={(event) => {
-        if (event.key === "ArrowLeft") setWidth(Math.max(180, width - 16));
-        if (event.key === "ArrowRight") setWidth(Math.min(420, width + 16));
-      }}
-    />
+    <Tooltip delay={0} closeDelay={0}>
+      <Tooltip.Trigger
+        render={(props) => {
+          const { ref, ...rest } = props;
+          return (
+            <div
+              {...rest}
+              ref={ref}
+              className="pro-sidebar__resizer"
+              data-side={side}
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize sidebar"
+              aria-valuenow={width}
+              tabIndex={0}
+              onPointerDown={(event) => {
+                event.currentTarget.setPointerCapture(event.pointerId);
+                start.current = { x: event.clientX, w: width };
+              }}
+              onPointerMove={(event) => {
+                if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+                const delta = side === "left" ? event.clientX - start.current.x : start.current.x - event.clientX;
+                setWidth(Math.min(420, Math.max(180, start.current.w + delta)));
+              }}
+              onPointerUp={(event) => event.currentTarget.releasePointerCapture(event.pointerId)}
+              onKeyDown={(event) => {
+                if (event.key === "ArrowLeft") setWidth(Math.max(180, width - 16));
+                if (event.key === "ArrowRight") setWidth(Math.min(420, width + 16));
+              }}
+            />
+          );
+        }}
+      />
+      <Tooltip.Content placement={side === "right" ? "right" : "left"} offset={8} className="pro-tooltip">
+        拖动调整宽度
+      </Tooltip.Content>
+    </Tooltip>
   );
 }
 
 export function ProSidebarTrigger() {
   const { toggle } = useProSidebar();
   return (
-    <button type="button" className="pro-sidebar__trigger" aria-label="Toggle sidebar" onClick={toggle}>
-      <PanelLeft size={16} />
-    </button>
+    <AppTooltip content="Toggle sidebar" triggerStyle={{ flex: "none" }}>
+      <button type="button" className="pro-sidebar__trigger" aria-label="Toggle sidebar" onClick={toggle}>
+        <PanelLeft size={16} />
+      </button>
+    </AppTooltip>
   );
 }
 

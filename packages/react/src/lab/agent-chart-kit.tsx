@@ -24,6 +24,7 @@ import {
   VisualMapComponent,
 } from "echarts/components";
 import { useColorModePref } from "../lib/theme";
+import { DenseTooltip } from "../components/DenseTooltip";
 import {
   EChart,
   echarts,
@@ -366,7 +367,11 @@ export function AgentHeatmap({
     <section className="agent-heatmap-card">
       <div className="agent-chart-card__title">{title}</div>
       {subtitle !== undefined && <div className="agent-chart-card__sub">{subtitle}</div>}
-      <div className="agent-heatmap" style={{ gridTemplateColumns: `34px repeat(${cols.length}, minmax(0, 1fr))` }}>
+      <DenseTooltip
+        className="agent-heatmap"
+        style={{ gridTemplateColumns: `34px repeat(${cols.length}, minmax(0, 1fr))` }}
+        contentOf={(cell) => cell.dataset.tipText ?? null}
+      >
         {rows.map((row, rowIndex) => (
           <Fragment key={row}>
             <span className="agent-heatmap__label">
@@ -380,7 +385,8 @@ export function AgentHeatmap({
                   key={`${row}-${col}`}
                   className="agent-heatmap__cell"
                   style={{ background: `color-mix(in oklab, ${AGENT_COLORS.blue} ${Math.round(12 + t * 88)}%, #dbeafe)` }}
-                  title={`${row} ${col}: ${value}`}
+                  data-tip-key={`${row}-${col}`}
+                  data-tip-text={`${row} ${col}：${value}`}
                 />
               );
             })}
@@ -392,7 +398,7 @@ export function AgentHeatmap({
             {col}
           </span>
         ))}
-      </div>
+      </DenseTooltip>
       <div className="agent-heatmap__scale">
         <span>{min}</span>
         <span className="agent-heatmap__gradient" />

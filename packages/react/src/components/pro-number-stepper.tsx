@@ -1,7 +1,8 @@
 // HeroUI Pro 复刻 · Number Stepper（2026-12-05）
 // Storybook：组 92×36 / padding 2 / 胶囊灰底；左右 32×32 白色圆钮 + 软阴影；
 // 中间值 24 宽 / 14·600；输入负责键盘，按钮 tabIndex -1。独立重写为受控数字框。
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ButtonHTMLAttributes, type Ref } from "react";
+import { Tooltip } from "@heroui/react";
 import { Minus, Plus } from "@gravity-ui/icons";
 
 export function ProNumberStepper({
@@ -36,16 +37,30 @@ export function ProNumberStepper({
   return (
     <div className="pro-number-stepper" data-disabled={disabled || undefined}>
       <div className="pro-number-stepper__group">
-        <button
-          type="button"
-          className="pro-number-stepper__button"
-          tabIndex={-1}
-          aria-label={`降低 ${label}`}
-          disabled={disabled || value <= min}
-          onClick={() => commit(value - step)}
-        >
-          <Minus width={16} height={16} />
-        </button>
+        <Tooltip delay={0} closeDelay={0}>
+          <Tooltip.Trigger
+            render={(props) => {
+              const { ref, ...rest } = props;
+              return (
+                <button
+                  {...(rest as ButtonHTMLAttributes<HTMLButtonElement>)}
+                  ref={ref as Ref<HTMLButtonElement>}
+                  type="button"
+                  className="pro-number-stepper__button"
+                  tabIndex={-1}
+                  aria-label={`降低 ${label}`}
+                  disabled={disabled || value <= min}
+                  onClick={() => commit(value - step)}
+                >
+                  <Minus width={16} height={16} />
+                </button>
+              );
+            }}
+          />
+          <Tooltip.Content placement="top" offset={6} className="pro-tooltip">
+            {`降低 ${label}`}
+          </Tooltip.Content>
+        </Tooltip>
         <input
           className="pro-number-stepper__input"
           aria-label={label}
@@ -71,16 +86,30 @@ export function ProNumberStepper({
             }
           }}
         />
-        <button
-          type="button"
-          className="pro-number-stepper__button"
-          tabIndex={-1}
-          aria-label={`提高 ${label}`}
-          disabled={disabled || value >= max}
-          onClick={() => commit(value + step)}
-        >
-          <Plus width={16} height={16} />
-        </button>
+        <Tooltip delay={0} closeDelay={0}>
+          <Tooltip.Trigger
+            render={(props) => {
+              const { ref, ...rest } = props;
+              return (
+                <button
+                  {...(rest as ButtonHTMLAttributes<HTMLButtonElement>)}
+                  ref={ref as Ref<HTMLButtonElement>}
+                  type="button"
+                  className="pro-number-stepper__button"
+                  tabIndex={-1}
+                  aria-label={`提高 ${label}`}
+                  disabled={disabled || value >= max}
+                  onClick={() => commit(value + step)}
+                >
+                  <Plus width={16} height={16} />
+                </button>
+              );
+            }}
+          />
+          <Tooltip.Content placement="top" offset={6} className="pro-tooltip">
+            {`提高 ${label}`}
+          </Tooltip.Content>
+        </Tooltip>
       </div>
     </div>
   );

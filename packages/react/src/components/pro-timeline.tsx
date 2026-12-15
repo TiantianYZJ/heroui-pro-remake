@@ -1,6 +1,8 @@
-// HeroUI Pro 复刻 · Timeline（2026-12-04）
+// HeroUI Pro 复刻 · Timeline（2026-12-04；2026-12-15 抗锯齿打磨）
 // Storybook 计算样式：条目 grid 22px 轨道 + 内容、gap 10、下内距 12；
 // 标记 22px 圆、1px 边框；连接线 2px；标题/描述/时间 12px（sm/compact）。
+// 2026-12-15：圆环改由内联 SVG circle 绘制（分数 DPR 下比 CSS border 更平滑），
+// 图标按官方 55% 尺寸渲染，状态描边按官方混色规则（55% 状态色 + 边框色）。
 import type { ReactNode } from "react";
 
 export type ProTimelineStatus = "default" | "current" | "warning" | "success" | "muted" | "danger";
@@ -54,6 +56,9 @@ export function ProTimeline({
           >
             <span className="pro-timeline__rail">
               <span className="pro-timeline__marker" data-status={status} aria-hidden="true">
+                <svg className="pro-timeline__ring" viewBox="0 0 56 56" aria-hidden="true">
+                  <circle cx="28" cy="28" r="26.75" />
+                </svg>
                 {item.icon !== undefined ? (
                   item.icon
                 ) : status === "success" ? (

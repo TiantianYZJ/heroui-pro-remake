@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@heroui/react";
 import { Bold, Braces, Code, Eraser, Heading1, Heading2, Heading3, Italic, Link2, List, ListOrdered, Quote, Redo2, Strikethrough, Trash2, Underline, Undo2 } from "lucide-react";
+import { AppTooltip } from "./AppTooltip";
 import "../styles/pro.css";
 import "./pro-rich-text-editor.css";
 
@@ -110,9 +111,11 @@ export function ProRichTextEditor({ value, defaultValue = "", onChange, variant 
   const customToolbar = Array.isArray(toolbar) ? null : toolbar;
 
   const button = (key: string, label: string, icon: ReactNode, onClick: () => void, active = false, soft = false) => (
-    <button key={key} type="button" className="pro-rich-text-editor__btn" aria-label={label} title={label} aria-pressed={active} data-active={active ? "true" : undefined} data-soft={soft ? "true" : undefined} disabled={disabled} onMouseDown={(event) => event.preventDefault()} onClick={onClick}>
-      {icon}
-    </button>
+    <AppTooltip key={key} content={label}>
+      <button type="button" className="pro-rich-text-editor__btn" aria-label={label} aria-pressed={active} data-active={active ? "true" : undefined} data-soft={soft ? "true" : undefined} disabled={disabled} onMouseDown={(event) => event.preventDefault()} onClick={onClick}>
+        {icon}
+      </button>
+    </AppTooltip>
   );
 
   return (

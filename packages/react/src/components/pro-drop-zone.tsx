@@ -6,6 +6,7 @@
 // 区域本身官方没有悬停 / 按下反馈，这里按站内硬标准补了极轻的底色与按压缩放。
 import { useCallback, useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { Button } from "@heroui/react";
+import { AppTooltip } from "./AppTooltip";
 import "../styles/pro.css";
 import "./pro-drop-zone.css";
 
@@ -129,14 +130,16 @@ function FileRow({
   return (
     <div className="pro-drop-zone__file-item" data-status={file.status}>
       {file.thumbnailUrl !== undefined ? (
-        <button
-          type="button"
-          className="pro-drop-zone__thumb"
-          aria-label={`预览 ${file.name}`}
-          onClick={() => onPreview?.(file.id)}
-        >
-          <img src={file.thumbnailUrl} alt="" />
-        </button>
+        <AppTooltip content="预览图片" triggerStyle={{ flex: "none" }}>
+          <button
+            type="button"
+            className="pro-drop-zone__thumb"
+            aria-label={`预览 ${file.name}`}
+            onClick={() => onPreview?.(file.id)}
+          >
+            <img src={file.thumbnailUrl} alt="" />
+          </button>
+        </AppTooltip>
       ) : (
         <FileIcon format={format} />
       )}
@@ -185,14 +188,16 @@ function FileRow({
         ) : null}
       </div>
       {canRemove === undefined || canRemove(file) ? (
-        <button
-          type="button"
-          className="pro-drop-zone__file-remove"
-          aria-label={`移除 ${file.name}`}
-          onClick={() => onRemove?.(file.id)}
-        >
-          <TrashIcon />
-        </button>
+        <AppTooltip content="移除文件" triggerStyle={{ flex: "none" }}>
+          <button
+            type="button"
+            className="pro-drop-zone__file-remove"
+            aria-label={`移除 ${file.name}`}
+            onClick={() => onRemove?.(file.id)}
+          >
+            <TrashIcon />
+          </button>
+        </AppTooltip>
       ) : null}
     </div>
   );

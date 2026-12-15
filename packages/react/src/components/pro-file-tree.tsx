@@ -10,8 +10,8 @@
 // - 选中行与悬停行同为 soft 底色；箭头悬停底色 = 前景 4%（叠在行底色上）
 // - 展开 / 折叠容器带 data-tree-motion-section：opacity 100ms cubic-bezier(.23,1,.32,1)，
 //   高度按实测轨迹拟合为临界阻尼弹簧（ω≈13.5 rad/s）→ 500ms cubic-bezier(.3,.4,.2,.95)
-import { useCallback, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { Checkbox, Dropdown, Header, SearchField } from "@heroui/react";
+import { useCallback, useMemo, useRef, useState, type ButtonHTMLAttributes, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import { Checkbox, Dropdown, Header, SearchField, Tooltip } from "@heroui/react";
 import { FileCode, FileJson, FileText, Folder, FolderOpen, GripVertical, ListFilter, Settings } from "lucide-react";
 import "../styles/pro.css";
 import "./pro-file-tree.css";
@@ -198,9 +198,29 @@ function TreeRow({ item, level, parentKey, index, setSize, ctx }: { item: ProFil
                   />
                 ))}
             {ctx.draggable ? (
-              <button type="button" className="pro-file-tree__drag-handle" tabIndex={-1} aria-label={`拖动 ${item.label}`} data-slot="file-tree-drag-handle">
-                <GripVertical size={14} aria-hidden="true" />
-              </button>
+              <Tooltip delay={0} closeDelay={0}>
+                <Tooltip.Trigger
+                  render={(props) => {
+                    const { ref, ...rest } = props;
+                    return (
+                      <button
+                        {...(rest as ButtonHTMLAttributes<HTMLButtonElement>)}
+                        ref={ref as Ref<HTMLButtonElement>}
+                        type="button"
+                        className="pro-file-tree__drag-handle"
+                        tabIndex={-1}
+                        aria-label={`拖动 ${item.label}`}
+                        data-slot="file-tree-drag-handle"
+                      >
+                        <GripVertical size={14} aria-hidden="true" />
+                      </button>
+                    );
+                  }}
+                />
+                <Tooltip.Content placement="top" offset={6} className="pro-tooltip">
+                  拖动排序
+                </Tooltip.Content>
+              </Tooltip>
             ) : null}
             {ctx.showCheckboxes ? (
               <span className="pro-file-tree__checkbox" data-slot="file-tree-checkbox" onClick={(event) => event.stopPropagation()}>

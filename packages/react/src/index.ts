@@ -1,6 +1,8 @@
 // HeroUI Pro Remake 组件公开入口。
 // 每个组件文件都在自己的源码里独立重写，不包含 HeroUI Pro 源码。
 
+export * from "./components/AppTooltip";
+export * from "./components/DenseTooltip";
 export * from "./components/pro-action-bar";
 export * from "./components/pro-agenda";
 export * from "./components/pro-app-layout";

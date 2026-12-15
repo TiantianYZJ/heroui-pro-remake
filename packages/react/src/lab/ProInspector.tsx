@@ -89,7 +89,7 @@ export function ProInspector({
           </span>
         </div>
         <div className="pro-inspector__head-actions">
-          <Tooltip>
+          <Tooltip delay={0} closeDelay={0}>
             <Tooltip.Trigger>
               <Button
                 isIconOnly
@@ -104,7 +104,7 @@ export function ProInspector({
             </Tooltip.Trigger>
             <Tooltip.Content>恢复默认参数</Tooltip.Content>
           </Tooltip>
-          <Tooltip>
+          <Tooltip delay={0} closeDelay={0}>
             <Tooltip.Trigger>
               <Button
                 isIconOnly

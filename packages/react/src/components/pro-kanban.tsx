@@ -9,6 +9,7 @@
 //   onAddColumn / onColumnMenu / fill（铺满父容器高度）/ labels（文案）。
 import { Fragment, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
 import { MessageCircle, MoreHorizontal, Paperclip, Plus } from "lucide-react";
+import { AppTooltip } from "./AppTooltip";
 import "../styles/pro.css";
 import "./pro-kanban.css";
 
@@ -326,15 +327,19 @@ export function ProKanban({
                 <span className="pro-kanban__column-count">{column.cards.length}</span>
                 {!readOnly && (
                   <div className="pro-kanban__column-actions">
-                    <button type="button" className="pro-kanban__action" aria-label={labels.addCardAria(column.title)} onClick={() => onAddCard?.(column.id)}>
-                      <Plus size={14} />
-                    </button>
+                    <AppTooltip content={labels.addCardAria(column.title)}>
+                      <button type="button" className="pro-kanban__action" aria-label={labels.addCardAria(column.title)} onClick={() => onAddCard?.(column.id)}>
+                        <Plus size={14} />
+                      </button>
+                    </AppTooltip>
                     {columnMenuTrigger !== undefined ? (
                       columnMenuTrigger(column.id, column)
                     ) : (
-                      <button type="button" className="pro-kanban__action" aria-label={labels.columnMenuAria(column.title)} onClick={(event) => onColumnMenu?.(column.id, event.currentTarget)}>
-                        <MoreHorizontal size={14} />
-                      </button>
+                      <AppTooltip content={labels.columnMenuAria(column.title)}>
+                        <button type="button" className="pro-kanban__action" aria-label={labels.columnMenuAria(column.title)} onClick={(event) => onColumnMenu?.(column.id, event.currentTarget)}>
+                          <MoreHorizontal size={14} />
+                        </button>
+                      </AppTooltip>
                     )}
                   </div>
                 )}
@@ -397,16 +402,17 @@ export function ProKanban({
           );
         })}
         {onAddColumn && !readOnly ? (
-          <button
-            type="button"
-            className={`pro-kanban__add-column${addColumnCompact ? " pro-kanban__add-column--compact" : ""}`}
-            aria-label={addColumnCompact ? labels.addColumn : undefined}
-            title={addColumnCompact ? labels.addColumn : undefined}
-            onClick={onAddColumn}
-          >
-            <Plus size={16} />
-            {addColumnCompact ? null : labels.addColumn}
-          </button>
+          <AppTooltip content={labels.addColumn} disabled={!addColumnCompact} triggerStyle={{ flex: "none" }}>
+            <button
+              type="button"
+              className={`pro-kanban__add-column${addColumnCompact ? " pro-kanban__add-column--compact" : ""}`}
+              aria-label={addColumnCompact ? labels.addColumn : undefined}
+              onClick={onAddColumn}
+            >
+              <Plus size={16} />
+              {addColumnCompact ? null : labels.addColumn}
+            </button>
+          </AppTooltip>
         ) : null}
       </div>
     </div>

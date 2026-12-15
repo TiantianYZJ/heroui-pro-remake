@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
 import { Button } from "@heroui/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { AppTooltip } from "./AppTooltip";
 import "../styles/pro.css";
 import "./pro-agenda.css";
 
@@ -352,7 +353,7 @@ const DEFAULT_LABELS: Required<ProAgendaLabels> = {
 };
 
 /** 某个视图下可见的那一段（三段轨道的中间一段）。 */
-function visibleRange(view: ProAgendaView, anchor: Date): ProAgendaVisibleRange {
+export function visibleRange(view: ProAgendaView, anchor: Date): ProAgendaVisibleRange {
   if (view === "day") return { view, start: anchor, end: addDays(anchor, 1) };
   if (view === "week") {
     const start = startOfWeek(anchor);
@@ -574,29 +575,33 @@ export function ProAgenda({
           ]}
         />
         <div className="pro-agenda__navigation">
-          <Button
-            className="pro-agenda__nav-button"
-            variant="ghost"
-            size="sm"
-            isIconOnly
-            aria-label={labels.previous}
-            onPress={() => step(-1)}
-          >
-            <ChevronLeft size={16} />
-          </Button>
+          <AppTooltip content={labels.previous} direct>
+            <Button
+              className="pro-agenda__nav-button"
+              variant="ghost"
+              size="sm"
+              isIconOnly
+              aria-label={labels.previous}
+              onPress={() => step(-1)}
+            >
+              <ChevronLeft size={16} />
+            </Button>
+          </AppTooltip>
           <Button className="pro-agenda__today-button" variant="outline" size="sm" onPress={goToday}>
             {labels.today}
           </Button>
-          <Button
-            className="pro-agenda__nav-button"
-            variant="ghost"
-            size="sm"
-            isIconOnly
-            aria-label={labels.next}
-            onPress={() => step(1)}
-          >
-            <ChevronRight size={16} />
-          </Button>
+          <AppTooltip content={labels.next} direct>
+            <Button
+              className="pro-agenda__nav-button"
+              variant="ghost"
+              size="sm"
+              isIconOnly
+              aria-label={labels.next}
+              onPress={() => step(1)}
+            >
+              <ChevronRight size={16} />
+            </Button>
+          </AppTooltip>
         </div>
       </header>
 

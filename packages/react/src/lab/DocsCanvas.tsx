@@ -31,7 +31,7 @@ export default function DocsCanvas({
       <div className="docs-canvas__bar">
         <span className="docs-canvas__label">预览</span>
         <div className="docs-canvas__tools">
-          <Tooltip>
+          <Tooltip delay={0} closeDelay={0}>
             <Tooltip.Trigger>
               <button
                 type="button"
@@ -45,7 +45,7 @@ export default function DocsCanvas({
             </Tooltip.Trigger>
             <Tooltip.Content>{grid ? "关闭网格背景" : "打开网格背景"}</Tooltip.Content>
           </Tooltip>
-          <Tooltip>
+          <Tooltip delay={0} closeDelay={0}>
             <Tooltip.Trigger>
               <button type="button" className="docs-tool" aria-label="复制页面链接" onClick={() => void copyLink()}>
                 {copied ? <Check size={14} /> : <Copy size={14} />}
@@ -53,7 +53,7 @@ export default function DocsCanvas({
             </Tooltip.Trigger>
             <Tooltip.Content>{copied ? "已复制" : "复制页面链接"}</Tooltip.Content>
           </Tooltip>
-          <Tooltip>
+          <Tooltip delay={0} closeDelay={0}>
             <Tooltip.Trigger>
               <button
                 type="button"

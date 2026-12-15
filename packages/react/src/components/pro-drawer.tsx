@@ -1,10 +1,8 @@
-// HeroUI Pro 复刻 · Drawer（2026-12-07 用户：看板编辑区的组件市场 / 参数区改成内容区左右抽屉）
-// 为什么不用 HeroUI 基础版 Drawer：它基于 Modal，恒为模态（焦点陷阱 + 外部 inert + 滚动锁），
-// 会挡住画布——而组件市场必须能「拖到画布落位」、参数区要边看画布边改。
-// 这里做的是非模态浮动抽屉：绝对定位在内容区边缘、sticky 跟随视口、CSS 位移进出，
-// 令牌走 pro.css（--pro-surface / --pro-border / --pro-muted …），外观与 Pro 面板一致。
+// 站内抽屉统一外壳（2026-12-15）：改为 HeroUI Drawer 原语。
+// 触发/遮罩/进场动画/焦点管理/关闭触发全部来自 HeroUI；这里只保留
+// 标题行（icon + 标题 + badge）与描述、正文内容插槽的少量页面级布局。
 import type { ReactNode } from "react";
-import { X } from "lucide-react";
+import { Drawer } from "@heroui/react";
 import "../styles/pro.css";
 import "./pro-drawer.css";
 
@@ -17,7 +15,7 @@ export interface ProDrawerProps {
   badge?: ReactNode;
   description?: ReactNode;
   onClose: () => void;
-  /** 面板宽度（px）。 */
+  /** 面板宽度（px）；覆盖 HeroUI 默认的 384px。 */
   width?: number;
   children: ReactNode;
 }
@@ -34,38 +32,40 @@ export function ProDrawer({
   children,
 }: ProDrawerProps) {
   return (
-    <aside
-      className={`pro-drawer pro-drawer--${side}`}
-      data-open={open ? "true" : "false"}
-      data-side={side}
-      style={{ width }}
-      aria-label={title}
-      aria-hidden={open ? undefined : true}
-      inert={open ? undefined : true}
+    <Drawer.Backdrop
+      isOpen={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+      isDismissable
     >
-      <header className="pro-drawer__head">
-        <div className="pro-drawer__title">
-          {icon !== undefined && (
-            <span className="pro-drawer__icon" aria-hidden="true">
-              {icon}
-            </span>
-          )}
-          <h2>{title}</h2>
-          {badge !== undefined && <span className="pro-drawer__badge">{badge}</span>}
-        </div>
-        <button
-          type="button"
-          className="pro-drawer__close"
-          aria-label={`收起${title}`}
-          onClick={onClose}
+      <Drawer.Content placement={side}>
+        <Drawer.Dialog
+          className="drawer__dialog pro-drawer"
+          aria-label={title}
+          style={{ width }}
         >
-          <X size={15} aria-hidden="true" />
-        </button>
-      </header>
-      {description !== undefined && description !== null && description !== "" && (
-        <p className="pro-drawer__desc">{description}</p>
-      )}
-      <div className="pro-drawer__body">{children}</div>
-    </aside>
+          <Drawer.CloseTrigger
+            className="drawer__close-trigger pro-drawer__close"
+            aria-label={`收起${title}`}
+          />
+          <Drawer.Header className="drawer__header pro-drawer__head">
+            <div className="pro-drawer__title">
+              {icon !== undefined && (
+                <span className="pro-drawer__icon" aria-hidden="true">
+                  {icon}
+                </span>
+              )}
+              <Drawer.Heading className="pro-drawer__title-text">{title}</Drawer.Heading>
+              {badge !== undefined && <span className="pro-drawer__badge">{badge}</span>}
+            </div>
+            {description !== undefined && description !== null && description !== "" && (
+              <p className="pro-drawer__desc">{description}</p>
+            )}
+          </Drawer.Header>
+          <Drawer.Body className="drawer__body pro-drawer__body">{children}</Drawer.Body>
+        </Drawer.Dialog>
+      </Drawer.Content>
+    </Drawer.Backdrop>
   );
 }

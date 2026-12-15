@@ -5,6 +5,7 @@
 // - 底部图表 80 高，渐变面积、入场裁切动画
 // - 字体：Pro 使用系统 UI 字体栈（与本站一致）
 import { Children, Fragment, useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { Tooltip } from "@heroui/react";
 
 export type ProTone = "success" | "danger" | "warning" | "primary" | "neutral";
 
@@ -144,7 +145,7 @@ function smoothPath(data: number[], width: number, height: number): string {
 
 function ProSparkline({ data, tone }: { data: number[]; tone: ProTone }) {
   const id = useId().replace(/:/g, "");
-  const [active, setActive] = useState<{ x: number; y: number } | null>(null);
+  const [active, setActive] = useState<{ index: number; x: number; y: number } | null>(null);
   const line = smoothPath(data, 100, 30);
   const area = `${line} L 100 30 L 0 30 Z`;
   const min = Math.min(...data);
@@ -159,7 +160,7 @@ function ProSparkline({ data, tone }: { data: number[]; tone: ProTone }) {
     const index = data.length === 1 ? 0 : Math.round(ratio * (data.length - 1));
     const x = data.length === 1 ? 50 : (index / (data.length - 1)) * 100;
     const y = pad + (1 - (data[index] - min) / range) * (30 - pad * 2);
-    setActive({ x, y });
+    setActive((prev) => (prev?.index === index && prev.x === x && prev.y === y ? prev : { index, x, y }));
   }
 
   return (
@@ -190,6 +191,33 @@ function ProSparkline({ data, tone }: { data: number[]; tone: ProTone }) {
           style={{ left: `${active.x}%`, top: `${(active.y / 30) * 100}%` }}
           aria-hidden="true"
         />
+      )}
+      {active !== null && (
+        <Tooltip
+          delay={0}
+          closeDelay={0}
+          isOpen
+          shouldSkipAnimation
+          onOpenChange={(open) => {
+            if (!open) setActive(null);
+          }}
+        >
+          <Tooltip.Trigger
+            className="pointer-tip-anchor"
+            style={{
+              left: `${active.x}%`,
+              top: `${(active.y / 30) * 100}%`,
+              width: 1,
+              height: 1,
+              transform: "translate(-50%, -50%)",
+            }}
+            aria-hidden="true"
+            tabIndex={-1}
+          />
+          <Tooltip.Content key={active.index} placement="top" offset={8} className="pointer-tip-content">
+            {data[active.index].toLocaleString("zh-CN")}
+          </Tooltip.Content>
+        </Tooltip>
       )}
     </div>
   );

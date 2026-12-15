@@ -3,10 +3,11 @@
 // 右下角三组竖排按钮（缩放 32×64、定位 32×32、全屏 32×32）；弹出层 153×88；左上一张 230 宽覆盖卡（标题 14·600 / 描述 12·16 muted / 三列指标）；
 // 右下角 OpenFreeMap 版权信息。官方用 maplibre-gl + https://tiles.openfreemap.org/styles/positron（免密钥），这里同款开源库。
 // 地图库按需动态 import（独立 chunk）；瓦片 / WebGL 失败时显示静态兜底，不往控制台报错。
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type Ref } from "react";
 import type * as maplibregl from "maplibre-gl";
 // 地图库的 worker 地址是运行时算出来的，Vite 无法静态分析；用 ?url 让它作为独立资源发出，再显式指给地图库
 import mapWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
+import { Tooltip } from "@heroui/react";
 import { LocateFixed, Maximize2, Minus, Plus } from "lucide-react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "../styles/pro.css";
@@ -235,9 +236,30 @@ export function ProMap({ center = [-122.392, 37.771], zoom = 13, fit = false, ma
   }, [markers, lines, zones, heat, track, fit, loading]);
 
   const control = (label: string, icon: ReactNode, onClick: () => void, first = false, last = false) => (
-    <button type="button" className="pro-map__control" aria-label={label} title={label} data-first={first ? "true" : undefined} data-last={last ? "true" : undefined} onClick={onClick}>
-      {icon}
-    </button>
+    <Tooltip delay={0} closeDelay={0}>
+      <Tooltip.Trigger
+        render={(props) => {
+          const { ref, ...rest } = props;
+          return (
+            <button
+              {...(rest as ButtonHTMLAttributes<HTMLButtonElement>)}
+              ref={ref as Ref<HTMLButtonElement>}
+              type="button"
+              className="pro-map__control"
+              aria-label={label}
+              data-first={first ? "true" : undefined}
+              data-last={last ? "true" : undefined}
+              onClick={onClick}
+            >
+              {icon}
+            </button>
+          );
+        }}
+      />
+      <Tooltip.Content placement="left" offset={8} className="pro-tooltip">
+        {label}
+      </Tooltip.Content>
+    </Tooltip>
   );
 
   return (

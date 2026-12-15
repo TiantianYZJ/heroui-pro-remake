@@ -9,6 +9,7 @@
 // - 图片卡的名称信息层：底部向上渐变（黑 75% → 透明）、padding 20·6·4、名称 12·500 白，hover 才出现
 import { File, FileCode, FileText, Xmark } from "@gravity-ui/icons";
 import { Tooltip } from "@heroui/react";
+import { AppTooltip } from "./AppTooltip";
 
 function iconFor(name: string) {
   const ext = name.split(".").pop()?.toLowerCase() ?? "";
@@ -64,7 +65,7 @@ export function ProChatAttachment({
 }) {
   if (variant === "media") {
     return (
-      <div className="pro-chat-attachment pro-chat-attachment--media" title={name} data-variant="media">
+      <div className="pro-chat-attachment pro-chat-attachment--media" data-variant="media">
         {src !== undefined ? (
           <img className="pro-chat-attachment__image" src={src} alt={name} />
         ) : (
@@ -80,13 +81,14 @@ export function ProChatAttachment({
   return (
     <div
       className={`pro-chat-attachment${compact ? " pro-chat-attachment--compact" : ""}`}
-      title={name}
       data-variant="file"
     >
       <span className="pro-chat-attachment__icon" aria-hidden="true">{iconFor(name)}</span>
       {!compact && (
         <span className="pro-chat-attachment__info">
-          <span className="pro-chat-attachment__name">{name}</span>
+          <AppTooltip content={name}>
+            <span className="pro-chat-attachment__name">{name}</span>
+          </AppTooltip>
           <span className="pro-chat-attachment__size">{size}</span>
         </span>
       )}
