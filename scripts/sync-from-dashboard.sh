@@ -18,7 +18,7 @@ SRC="$DASHBOARD_DIR/apps/web/src/pro"
 STYLES="$DASHBOARD_DIR/apps/web/src/styles"
 TARGET="$REMAKE_DIR/packages/react/src"
 
-for p in "$SRC/components" "$STYLES/pro.css" "$DASHBOARD_DIR/apps/web/src/pages/dashboards/charts.tsx"; do
+for p in "$SRC/components" "$STYLES/pro.css" "$DASHBOARD_DIR/apps/web/src/pages/dashboards/charts.tsx"   "$DASHBOARD_DIR/apps/web/src/components/AppTooltip.tsx" "$DASHBOARD_DIR/apps/web/src/components/DenseTooltip.tsx"; do
   if [ ! -e "$p" ]; then
     echo "missing source: $p" >&2
     exit 1
@@ -32,12 +32,17 @@ echo "remake:    $REMAKE_DIR"
 rm -rf "$TARGET/components"
 mkdir -p "$TARGET/components"
 cp -R "$SRC/components/." "$TARGET/components/"
+# 复刻组件共用的 Tooltip 原语（dashboard 主应用组件，不属于 pro/components）
+cp "$DASHBOARD_DIR/apps/web/src/components/AppTooltip.tsx" "$TARGET/components/AppTooltip.tsx"
+cp "$DASHBOARD_DIR/apps/web/src/components/DenseTooltip.tsx" "$TARGET/components/DenseTooltip.tsx"
 
 # Dashboard 组件内的路径 → Remake 包内路径
 find "$TARGET/components" -type f -name '*.tsx' -print0 | xargs -0 -r perl -pi -e '
   s#"\.\./\.\./lib/theme"#"../lib/theme"#g;
   s#"\.\./\.\./pages/dashboards/charts"#"../lib/charts"#g;
   s#"\.\./\.\./styles/pro\.css"#"../styles/pro.css"#g;
+  s#"\.\./\.\./components/AppTooltip"#"./AppTooltip"#g;
+  s#"\.\./\.\./components/DenseTooltip"#"./DenseTooltip"#g;
 '
 
 # 2) 全局 token / 画廊样式
