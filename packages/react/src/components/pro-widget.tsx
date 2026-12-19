@@ -20,7 +20,7 @@ export function ProWidget({
   children: ReactNode;
 }) {
   return (
-    <div className="pro-widget">
+    <div className="pro-widget" data-snow-surface="">
       <div className="pro-widget__header">
         <span className="pro-widget__title">{title}</span>
         {legend !== undefined && legend.length > 0 && (

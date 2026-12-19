@@ -133,7 +133,7 @@ function Card({ card, size }: { card: ProKanbanCard; size: "sm" | "md" | "lg" })
   ) : null;
   const title = <h4 className="pro-kanban__card-title">{card.title}</h4>;
   return (
-    <article className={`pro-kanban__card pro-kanban__card--${size}`} data-slot="kanban-card">
+    <article className={`pro-kanban__card pro-kanban__card--${size}`} data-slot="kanban-card" data-snow-surface="">
       <div className="pro-kanban__card-content" data-slot="kanban-card-content">
         {cover}
         <div className="pro-kanban__text">

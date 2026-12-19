@@ -299,7 +299,7 @@ export function ProKpiGroup({
 }) {
   const items = Children.toArray(children);
   return (
-    <div className={`pro-kpi-group pro-kpi-group--${layout}`} role="group">
+    <div className={`pro-kpi-group pro-kpi-group--${layout}`} role="group" data-snow-surface="">
       {items.map((child, index) => (
         <Fragment key={index}>
           {index > 0 ? <span className="pro-kpi-group__separator" aria-hidden="true" /> : null}
