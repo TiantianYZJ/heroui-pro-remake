@@ -11,6 +11,7 @@ import { Fragment, useRef, useState, type DragEvent, type KeyboardEvent, type Re
 import { MessageCircle, MoreHorizontal, Paperclip, Plus } from "lucide-react";
 import { AppTooltip } from "./AppTooltip";
 import "../styles/pro.css";
+import HatOverlay from "./HatOverlay";
 import "./pro-kanban.css";
 
 export type ProKanbanTone = "success" | "warning" | "danger" | "accent" | "neutral";
@@ -21,7 +22,7 @@ export interface ProKanbanTag {
 }
 
 /** 负责人：字符串 = 首字母色块（实验室示例）；对象 = 带真实头像的成员。 */
-export type ProKanbanAssignee = string | { id: string; name: string; avatarUrl?: string };
+export type ProKanbanAssignee = string | { id: string; name: string; avatarUrl?: string; login?: string };
 
 export interface ProKanbanCard {
   id: string;
@@ -175,19 +176,22 @@ function Card({ card, size }: { card: ProKanbanCard; size: "sm" | "md" | "lg" })
                     </span>
                   ) : (
                     <span key={who.id} className="pro-kanban__avatar pro-kanban__avatar--img" role="img" aria-label={who.name}>
-                      {who.name.slice(0, 1)}
-                      {who.avatarUrl ? (
-                        <img
-                          src={who.avatarUrl}
-                          alt=""
-                          loading="lazy"
-                          draggable={false}
-                          onError={(event) => {
-                            // 头像取不到（没绑 GitHub / 离线）：露出下面的首字母
-                            event.currentTarget.dataset.failed = "true";
-                          }}
-                        />
-                      ) : null}
+                      <span className="pro-kanban__avatar-face">
+                        {who.name.slice(0, 1)}
+                        {who.avatarUrl ? (
+                          <img
+                            src={who.avatarUrl}
+                            alt=""
+                            loading="lazy"
+                            draggable={false}
+                            onError={(event) => {
+                              // 头像取不到（没绑 GitHub / 离线）：露出下面的首字母
+                              event.currentTarget.dataset.failed = "true";
+                            }}
+                          />
+                        ) : null}
+                      </span>
+                      <HatOverlay login={who.login} />
                     </span>
                   ),
                 )}
@@ -383,7 +387,7 @@ export function ProKanban({
                         </div>
                       </Fragment>
                     ))}
-                    {at !== null && at === column.cards.length ? <div className="pro-kanban__drop-line" aria-hidden="true" /> : null}
+                    {at !== null && at > 0 && at === column.cards.length ? <div className="pro-kanban__drop-line" aria-hidden="true" /> : null}
                     {column.cards.length === 0 && at === null && labels.emptyColumn !== "" ? (
                       <div className="pro-kanban__empty">{labels.emptyColumn}</div>
                     ) : null}

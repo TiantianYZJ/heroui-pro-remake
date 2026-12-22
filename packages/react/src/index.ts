@@ -3,6 +3,7 @@
 
 export * from "./components/AppTooltip";
 export * from "./components/DenseTooltip";
+export * from "./components/HatOverlay";
 export * from "./components/pro-action-bar";
 export * from "./components/pro-agenda";
 export * from "./components/pro-app-layout";

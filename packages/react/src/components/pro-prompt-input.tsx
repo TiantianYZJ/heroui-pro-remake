@@ -8,7 +8,8 @@
 // - 紧凑 + 有附件：官方切成堆叠卡片（flex 纵向）——圆角 24→16、min-height 48→112 过渡 .2s；
 //   附件条在上、textarea min-height 72 / margin-bottom 48 / padding 4·12·8、工具栏 32 贴底 12
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
-import { ArrowUp, Paperclip } from "@gravity-ui/icons";
+import { Paperclip } from "@gravity-ui/icons";
+import { ArrowUp } from "lucide-react";
 import { Tooltip } from "@heroui/react";
 import { ProChatAttachment } from "./pro-chat-attachment";
 import { ProModelSelector, PRO_MODELS, type ProModelOption } from "./pro-model-selector";
@@ -207,7 +208,7 @@ export function ProPromptInput({
               disabled={disabled || !canSend}
               onClick={submit}
             >
-              {status === "ready" && <ArrowUp width={16} height={16} aria-hidden="true" />}
+              {status === "ready" && <ArrowUp size={16} strokeWidth={2.25} aria-hidden="true" />}
               {status === "submitted" && <span className="pro-prompt-input__spinner" aria-hidden="true" />}
               {status === "streaming" && <span className="pro-prompt-input__stop" aria-hidden="true" />}
             </button>

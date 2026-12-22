@@ -2679,7 +2679,27 @@ html[data-color-mode="dark"] .pro-lab .pro-code-block { background: var(--pro-su
   background: var(--pro-primary);
   animation: pro-chat-pulse 1.4s ease-in-out infinite;
 }
-.pro-chat-loader__spinner { display: flex; color: var(--pro-primary); animation: pro-chat-spin 1s linear infinite; }
+/* 官方实测（2026-12-22）：24×24 外框不转；内层 24×24 以 12px 12px 为正中心旋转，
+   0.75s linear infinite；svg 块级 24×24，双弧渐变图标 */
+.pro-chat-loader__spinner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: var(--pro-primary);
+}
+.pro-chat-loader__spinner-rotor {
+  display: flex;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  transform-origin: 12px 12px;
+  animation: pro-chat-spin 0.75s linear infinite;
+  will-change: transform;
+}
+.pro-chat-loader__spinner svg { display: block; width: 24px; height: 24px; }
 .pro-chat-loader__skeleton { display: flex; align-items: flex-start; gap: 12px; width: 100%; max-width: 420px; }
 .pro-chat-loader__skeleton-avatar { flex: none; width: 32px; height: 32px; border-radius: 999px; background: color-mix(in oklab, var(--pro-fg) 7%, var(--pro-bg)); }
 .pro-chat-loader__skeleton-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 2px; }
@@ -2862,7 +2882,11 @@ a.pro-chat-source__trigger:hover { color: var(--pro-fg); background: color-mix(i
 .pro-chat-tool__status[data-status="complete"] { color: var(--pro-success); }
 .pro-chat-tool__status[data-status="failed"] { color: var(--pro-danger); }
 .pro-chat-tool__status[data-status="running"] { color: var(--pro-primary); }
-.pro-chat-tool__status[data-status="running"] svg { animation: pro-chat-spin 1s linear infinite; }
+.pro-chat-tool__status[data-status="running"] svg {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  animation: pro-chat-spin 1s linear infinite;
+}
 .pro-chat-tool__name { font-weight: 500; line-height: 16px; }
 .pro-chat-tool__indicator { flex: none; width: 14px; height: 14px; color: var(--pro-muted); transition: transform .2s var(--ease-out); }
 .pro-chat-tool__trigger[aria-expanded="true"] .pro-chat-tool__indicator { transform: rotate(180deg); }
