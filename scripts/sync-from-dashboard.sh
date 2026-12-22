@@ -36,6 +36,18 @@ cp -R "$SRC/components/." "$TARGET/components/"
 cp "$DASHBOARD_DIR/apps/web/src/components/AppTooltip.tsx" "$TARGET/components/AppTooltip.tsx"
 cp "$DASHBOARD_DIR/apps/web/src/components/DenseTooltip.tsx" "$TARGET/components/DenseTooltip.tsx"
 
+# Dashboard 冬季圣诞帽叠加层依赖站内登录态/活动数据，独立仓库用空实现占位
+cat > "$TARGET/components/HatOverlay.tsx" <<'STUB'
+// Standalone placeholder for the PEYT Dashboard winter hat overlay.
+export default function HatOverlay(_props: {
+  login?: string | null;
+  hatYear?: number | null;
+  className?: string;
+}): null {
+  return null;
+}
+STUB
+
 # Dashboard 组件内的路径 → Remake 包内路径
 find "$TARGET/components" -type f -name '*.tsx' -print0 | xargs -0 -r perl -pi -e '
   s#"\.\./\.\./lib/theme"#"../lib/theme"#g;
@@ -43,6 +55,7 @@ find "$TARGET/components" -type f -name '*.tsx' -print0 | xargs -0 -r perl -pi -
   s#"\.\./\.\./styles/pro\.css"#"../styles/pro.css"#g;
   s#"\.\./\.\./components/AppTooltip"#"./AppTooltip"#g;
   s#"\.\./\.\./components/DenseTooltip"#"./DenseTooltip"#g;
+  s#"\.\./\.\./christmas/HatOverlay"#"./HatOverlay"#g;
 '
 
 # 2) 全局 token / 画廊样式
