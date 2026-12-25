@@ -4,7 +4,7 @@
 // 行 36 高 / radius 10 / padding 0·28·0·8 / gap 10，悬停 or 焦点浅底，选中名称 500 + 对勾；
 // 详情卡 192 宽 / padding 12 / radius 16 / gap 12，右侧偏移 8，滑入 150ms；
 // Effort 四档 Low/Medium/High/Max，轨 16 高 / radius 6，Max 用主色填充 + 白光扫过。
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { ArrowUp, ChevronDown, CircleInfo, Microphone, Plus } from "@gravity-ui/icons";
 import { Tooltip } from "@heroui/react";
 
@@ -14,7 +14,7 @@ const ANTHROPIC_PATH =
 const OPENAI_PATH =
   "M22.282 9.821a5.985 5.985 0 0 0-.516-4.911 6.046 6.046 0 0 0-6.51-2.9A6.065 6.065 0 0 0 4.981 4.182a5.985 5.985 0 0 0-3.998 2.9 6.046 6.046 0 0 0 .743 7.096 5.98 5.98 0 0 0 .511 4.911 6.051 6.051 0 0 0 6.515 2.9A5.985 5.985 0 0 0 13.26 24a6.056 6.056 0 0 0 5.772-4.206 5.99 5.99 0 0 0 3.997-2.9 6.056 6.056 0 0 0-.747-7.073m-9.022 12.608a4.476 4.476 0 0 1-2.877-1.041l.142-.08 4.778-2.758a.795.795 0 0 0 .393-.682v-6.737l2.02 1.169a.07.07 0 0 1 .038.052v5.583a4.504 4.504 0 0 1-4.494 4.494M3.6 18.304a4.47 4.47 0 0 1-.535-3.014l.142.085 4.783 2.758a.77.77 0 0 0 .781 0l5.843-3.368v2.332a.08.08 0 0 1-.033.062L9.74 19.95a4.5 4.5 0 0 1-6.141-1.646M2.341 7.896a4.485 4.485 0 0 1 2.365-1.973V11.6a.766.766 0 0 0 .388.677l5.814 3.354-2.02 1.169a.08.08 0 0 1-.071 0l-4.83-2.787A4.504 4.504 0 0 1 2.34 7.872zm16.596 3.856-5.833-3.388L15.119 7.2a.08.08 0 0 1 .071 0l4.83 2.791a4.494 4.494 0 0 1-.676 8.104v-5.677a.79.79 0 0 0-.407-.667m2.011-3.023-.142-.085-4.773-2.782a.776.776 0 0 0-.786 0L9.409 9.23V6.897a.07.07 0 0 1 .028-.061l4.83-2.787a4.499 4.499 0 0 1 6.68 4.66zM8.307 12.863l-2.02-1.164a.08.08 0 0 1-.038-.056V6.074a4.499 4.499 0 0 1 7.376-3.453l-.142.08-4.778 2.758a.795.795 0 0 0-.393.682zm1.098-2.365 2.602-1.5 2.607 1.5v2.999l-2.598 1.5-2.607-1.5Z";
 
-export type ProModelProvider = "Anthropic" | "OpenAI";
+export type ProModelProvider = "Anthropic" | "OpenAI" | "Other";
 
 export interface ProModelOption {
   value: string;
@@ -26,6 +26,12 @@ export interface ProModelOption {
   speed: number;
   context: string;
   tag?: string;
+  /** 左侧自定义图标节点（站内按模型自动匹配 / 管理员配置）；缺省用 provider 官方 logo。 */
+  icon?: ReactNode;
+  /** 该模型可用的思考档位（后端按模型配置）；缺省沿用外部传入的 effortLabels / 官方四档。 */
+  effortLabels?: readonly string[];
+  /** 该模型默认思考档位下标（由后台指定）。 */
+  defaultEffort?: number;
 }
 
 export const PRO_MODELS: ProModelOption[] = [
@@ -82,9 +88,72 @@ export const PRO_MODELS: ProModelOption[] = [
   },
 ];
 
-const PROVIDERS: ProModelProvider[] = ["Anthropic", "OpenAI"];
-const EFFORT_LABELS = ["Low", "Medium", "High", "Max"] as const;
-const EFFORT_HINT = "Max uses your usage limit faster.";
+const PROVIDERS: ProModelProvider[] = ["Anthropic", "OpenAI", "Other"];
+const PROVIDER_TITLES: Record<ProModelProvider, string> = {
+  Anthropic: "Anthropic",
+  OpenAI: "OpenAI",
+  Other: "站内模型",
+};
+const DEFAULT_EFFORT_LABELS = ["Low", "Medium", "High", "Max"] as const;
+const DEFAULT_HINT_MAX = "Max uses your usage limit faster.";
+const DEFAULT_HINT_ULTRA = "Ultra uses your limit fastest.";
+
+// 官方 Effort Slider 的微光、星火与流动光效（2026-12-25 实测定点）：
+// inner 层 10 粒（8 粒 4px 光点 + 2 粒 7px 星芒，白色，随 3.5px/s 速度漂移），
+// outer 层 16 粒（11 粒 4px + 5 粒 9px 星芒，accent 衍生色，随 1.2px/s 漂移并上下浮动 2px）。
+// 每粒随机 x/v/life/delay 固定生成，避免每次 re-render 跳位。
+interface EffortSpark {
+  x: number;
+  v: number;
+  life: number;
+  delay: number;
+  side?: 1 | -1;
+  star: boolean;
+}
+
+function sparkRandom(seed: number): number {
+  const x = Math.sin(seed * 91.17 + 13.73) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+function buildEffortSparks(
+  count: number,
+  seed: number,
+  stars: Set<number>,
+  lifeMin: number,
+  lifeMax: number,
+  withSide: boolean,
+): EffortSpark[] {
+  return Array.from({ length: count }, (_, i) => {
+    const base = seed + i * 7;
+    const life = lifeMin + sparkRandom(base + 1) * (lifeMax - lifeMin);
+    const delay = life * sparkRandom(base + 2);
+    const spark: EffortSpark = {
+      x: 0.06 + sparkRandom(base + 3) * 0.88,
+      v: sparkRandom(base + 4),
+      life,
+      delay,
+      star: stars.has(i),
+    };
+    if (withSide) spark.side = sparkRandom(base + 5) < 0.5 ? -1 : 1;
+    return spark;
+  });
+}
+
+const INNER_SPARKS = buildEffortSparks(10, 11, new Set([3, 7]), 6.8, 9.0, false);
+const OUTER_SPARKS = buildEffortSparks(16, 47, new Set([2, 5, 9, 12, 15]), 5.6, 8.4, true);
+
+function sparkStyle(spark: EffortSpark): CSSProperties {
+  const style: Record<string, string> = {
+    "--_x": spark.x.toFixed(3),
+    "--_v": spark.v.toFixed(3),
+    "--_life": spark.life.toFixed(3),
+    animationDuration: `${spark.life.toFixed(3)}s`,
+    animationDelay: `${(-spark.delay).toFixed(3)}s`,
+  };
+  if (spark.side !== undefined) style["--_side"] = String(spark.side);
+  return style as CSSProperties;
+}
 
 function ModelLogo({ provider }: { provider: ProModelProvider }) {
   if (provider === "OpenAI") {
@@ -94,11 +163,23 @@ function ModelLogo({ provider }: { provider: ProModelProvider }) {
       </svg>
     );
   }
+  if (provider === "Other") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden="true">
+        <path d="M12 3.5 14.1 9.9 20.5 12l-6.4 2.1L12 20.5 9.9 14.1 3.5 12l6.4-2.1L12 3.5Z" strokeLinejoin="round" />
+      </svg>
+    );
+  }
   return (
     <svg viewBox="0 0 256 257" fill="#d97757" aria-hidden="true">
       <path d={ANTHROPIC_PATH} />
     </svg>
   );
+}
+
+function ModelIcon({ model, provider }: { model?: ProModelOption; provider?: ProModelProvider }) {
+  if (model?.icon !== undefined) return <>{model.icon}</>;
+  return <ModelLogo provider={provider ?? model?.provider ?? "Other"} />;
 }
 
 function CheckGlyph() {
@@ -126,6 +207,20 @@ export interface ProModelSelectorProps {
   effort?: number;
   defaultEffort?: number;
   onEffortChange?: (value: number) => void;
+  /** 思考强度档位标签；缺省为官方四档 Low/Medium/High/Max，可传任意 ≥2 档（如中文五档）。 */
+  effortLabels?: readonly string[];
+  effortTitle?: string;
+  effortHint?: string;
+  effortMinLabel?: string;
+  effortMaxLabel?: string;
+  /** 以下为界面文案，缺省沿用官方英文；接入中文站点时由调用方覆盖。 */
+  menuTitle?: string;
+  selectLabel?: string;
+  triggerAriaLabel?: string;
+  listAriaLabel?: string;
+  intelligenceLabel?: string;
+  speedLabel?: string;
+  contextLabel?: string;
   className?: string;
 }
 
@@ -136,14 +231,37 @@ export function ProModelSelector({
   effort: effortProp,
   defaultEffort = 3,
   onEffortChange,
+  effortLabels,
+  effortTitle = "Effort",
+  effortHint,
+  effortMinLabel = "Faster",
+  effortMaxLabel = "Smarter",
+  menuTitle = "Models",
+  selectLabel = "Select model",
+  triggerAriaLabel = "Model",
+  listAriaLabel = "Models",
+  intelligenceLabel = "Intelligence",
+  speedLabel = "Speed",
+  contextLabel = "context window",
   className,
 }: ProModelSelectorProps) {
+  const current = models.find((model) => model.value === value) ?? models[0];
+  const modelEffortLabels =
+    current?.effortLabels !== undefined && current.effortLabels.length >= 2
+      ? current.effortLabels
+      : effortLabels;
+  const effortLevels =
+    modelEffortLabels !== undefined && modelEffortLabels.length >= 2 ? modelEffortLabels : DEFAULT_EFFORT_LABELS;
+  const maxEffort = effortLevels.length - 1;
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
-  const [internalEffort, setInternalEffort] = useState(defaultEffort);
-  const effort = Math.max(0, Math.min(3, effortProp ?? internalEffort));
-  const current = models.find((model) => model.value === value) ?? models[0];
+  const [internalEffort, setInternalEffort] = useState(Math.min(defaultEffort, maxEffort));
+  const effort = Math.max(0, Math.min(maxEffort, effortProp ?? internalEffort));
   const [highlighted, setHighlighted] = useState(value);
+  // 官方真实交互：鼠标点开时不预先高亮行/显示详情卡；悬停或键盘聚焦某行后才高亮并滑出详情卡。
+  const [activeRow, setActiveRow] = useState<string | null>(null);
+  const [keyboardNav, setKeyboardNav] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [detailY, setDetailY] = useState(8);
   const [placement, setPlacement] = useState<"top" | "bottom">("top");
   const rootRef = useRef<HTMLDivElement>(null);
@@ -152,13 +270,15 @@ export function ProModelSelector({
   const detailRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef(new Map<string, HTMLButtonElement>());
   const closeTimer = useRef<number | null>(null);
+  const pointerOpenRef = useRef(true);
+  const suppressFocusRef = useRef(false);
 
   const grouped = PROVIDERS.map((provider) => ({
     provider,
     models: models.filter((model) => model.provider === provider),
   })).filter((group) => group.models.length > 0);
 
-  function openMenu() {
+  function openMenu(keyboard = false) {
     if (closeTimer.current !== null) {
       window.clearTimeout(closeTimer.current);
       closeTimer.current = null;
@@ -166,6 +286,8 @@ export function ProModelSelector({
     setClosing(false);
     setOpen(true);
     setHighlighted(value);
+    setActiveRow(keyboard ? value : null);
+    setKeyboardNav(keyboard);
     const rect = triggerRef.current?.getBoundingClientRect();
     if (rect) {
       const above = rect.top;
@@ -193,7 +315,7 @@ export function ProModelSelector({
   }
 
   function updateEffort(next: number) {
-    const clamped = Math.max(0, Math.min(3, next));
+    const clamped = Math.max(0, Math.min(maxEffort, next));
     if (effortProp === undefined) setInternalEffort(clamped);
     onEffortChange?.(clamped);
   }
@@ -216,6 +338,7 @@ export function ProModelSelector({
   useEffect(() => {
     if (!open) return;
     const id = window.requestAnimationFrame(() => {
+      suppressFocusRef.current = true;
       itemRefs.current.get(value)?.focus({ preventScroll: true });
     });
     return () => window.cancelAnimationFrame(id);
@@ -228,13 +351,33 @@ export function ProModelSelector({
     const card = detailRef.current;
     if (!pop || !item) return;
     const cardHeight = card?.offsetHeight ?? 173;
-    const next = item.offsetTop - 5;
-    setDetailY(Math.max(8, Math.min(next, pop.offsetHeight - cardHeight - 8)));
+    // 官方：详情卡跟随选中项，纵向位置 = 项相对弹层顶 - 5px nudge，并夹在弹层可视范围内。
+    // 用 rect 计算并除以入场动画 scale，避免弹层 scale(0.95) 时算偏。
+    const popRect = pop.getBoundingClientRect();
+    const itemRect = item.getBoundingClientRect();
+    const scale = pop.offsetHeight > 0 ? popRect.height / pop.offsetHeight : 1;
+    const next = (itemRect.top - popRect.top) / (scale > 0 ? scale : 1) - 5;
+    // 官方详情卡允许探出弹层（只受视口边界约束）：按视口高度夹取，避免只剩 2 个模型时被弹层底边顶回。
+    const detailScreenH = cardHeight * scale;
+    const maxScreenTop = window.innerHeight - detailScreenH - 8;
+    const detailScreenTop = Math.max(8, Math.min(popRect.top + next * scale, maxScreenTop));
+    setDetailY((detailScreenTop - popRect.top) / (scale > 0 ? scale : 1));
   }, [open, highlighted]);
 
   const detail = models.find((model) => model.value === highlighted) ?? current;
-  const fillPercent = (effort / 3) * 100;
-  const maxTone = effort === 3;
+  const ratio = maxEffort > 0 ? effort / maxEffort : 0;
+  // 官方五档语义：最高档 = ultra（主色轨道 + 流光 + 光晕 + 内/外星火），次高档 = max（主色轨道 + 流光 + 高亮按钮）；
+  // 四档及以下时最高档按 max 处理（对应官方 story 的 Low/Medium/High/Max）。
+  const tone: "max" | "ultra" | null =
+    effort === maxEffort
+      ? effortLevels.length >= 5
+        ? "ultra"
+        : "max"
+      : effortLevels.length >= 5 && effort === maxEffort - 1
+        ? "max"
+        : null;
+  const hintMax = effortHint ?? DEFAULT_HINT_MAX;
+  const hintUltra = effortHint ?? DEFAULT_HINT_ULTRA;
 
   function moveFocus(event: ReactKeyboardEvent, index: number) {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
@@ -244,6 +387,8 @@ export function ProModelSelector({
     const next = flat[nextIndex];
     if (!next) return;
     setHighlighted(next.value);
+    setActiveRow(next.value);
+    setKeyboardNav(true);
     itemRefs.current.get(next.value)?.focus();
   }
 
@@ -253,36 +398,47 @@ export function ProModelSelector({
         ref={triggerRef}
         type="button"
         className="pro-model-selector__trigger"
-        aria-label={`Model, ${current?.name ?? ""}`}
+        aria-label={`${triggerAriaLabel}, ${current?.name ?? ""}`}
         aria-haspopup="listbox"
         aria-expanded={open}
-        onClick={() => (open ? closeMenu() : openMenu())}
+        onPointerDown={() => {
+          pointerOpenRef.current = true;
+          setKeyboardNav(false);
+        }}
+        onClick={(event) => {
+          // 键盘 Enter/Space 触发 click 时 detail=0（按键盘模态处理）；鼠标点开不预高亮。
+          pointerOpenRef.current = event.detail > 0;
+          if (open) closeMenu();
+          else openMenu(!pointerOpenRef.current);
+        }}
         onKeyDown={(event) => {
           if (event.key === "ArrowDown" || event.key === "ArrowUp") {
             event.preventDefault();
-            if (!open) openMenu();
+            pointerOpenRef.current = false;
+            setKeyboardNav(true);
+            if (!open) openMenu(true);
           }
         }}
       >
         <span className="pro-model-selector__trigger-icon">
-          <ModelLogo provider={current?.provider ?? "Anthropic"} />
+          <ModelIcon model={current} />
         </span>
-        <span className="pro-model-selector__trigger-name">{current?.shortName ?? "Select model"}</span>
+        <span className="pro-model-selector__trigger-name">{current?.shortName ?? selectLabel}</span>
         <ChevronDown width={16} height={16} className="pro-model-selector__trigger-indicator" aria-hidden="true" />
       </button>
 
       {open && (
         <div className="pro-model-selector__popover" ref={popoverRef} data-placement={placement} data-exiting={closing || undefined}>
-          <div className="pro-model-selector__title">Models</div>
+          <div className="pro-model-selector__title">{menuTitle}</div>
           <div
             className="pro-model-selector__list"
             role="listbox"
-            aria-label="Models"
-            onMouseLeave={() => setHighlighted(value)}
+            aria-label={listAriaLabel}
+            onMouseLeave={() => setActiveRow(null)}
           >
             {grouped.map((group) => (
               <div key={group.provider} className="pro-model-selector__group" role="group" aria-label={group.provider}>
-                <div className="pro-model-selector__group-title">{group.provider}</div>
+                <div className="pro-model-selector__group-title">{PROVIDER_TITLES[group.provider] ?? group.provider}</div>
                 {group.models.map((model) => {
                   const flatIndex = models.findIndex((item) => item.value === model.value);
                   return (
@@ -293,13 +449,25 @@ export function ProModelSelector({
                       aria-selected={model.value === value}
                       className="pro-model-selector__item"
                       data-selected={model.value === value || undefined}
-                      data-highlighted={model.value === highlighted || undefined}
+                      data-highlighted={model.value === activeRow || undefined}
+                      data-focus-visible={keyboardNav && model.value === activeRow ? "true" : undefined}
                       ref={(node) => {
                         if (node) itemRefs.current.set(model.value, node);
                         else itemRefs.current.delete(model.value);
                       }}
-                      onPointerEnter={() => setHighlighted(model.value)}
-                      onFocus={() => setHighlighted(model.value)}
+                      onPointerEnter={() => {
+                        setHighlighted(model.value);
+                        setActiveRow(model.value);
+                        setKeyboardNav(false);
+                      }}
+                      onFocus={() => {
+                        if (suppressFocusRef.current) {
+                          suppressFocusRef.current = false;
+                          return;
+                        }
+                        setHighlighted(model.value);
+                        setActiveRow(model.value);
+                      }}
                       onClick={() => choose(model.value)}
                       onKeyDown={(event) => {
                         if (event.key === "Escape") {
@@ -311,7 +479,7 @@ export function ProModelSelector({
                       }}
                     >
                       <span className="pro-model-selector__item-icon">
-                        <ModelLogo provider={model.provider} />
+                        <ModelIcon model={model} />
                       </span>
                       <span className="pro-model-selector__item-name">{model.name}</span>
                       {model.tag && <span className="pro-model-selector__chip">{model.tag}</span>}
@@ -327,84 +495,130 @@ export function ProModelSelector({
             ))}
           </div>
 
-          <div className="pro-model-selector__effort" data-tone={maxTone ? "max" : undefined}>
+          <div
+            className="pro-model-selector__effort"
+            data-tone={tone ?? undefined}
+            data-effort={effort}
+            style={{ "--model-selector-ratio": ratio } as CSSProperties}
+          >
             <div className="pro-model-selector__effort-header">
-              <span className="pro-model-selector__effort-label">Effort</span>
-              <output className="pro-model-selector__effort-value">{EFFORT_LABELS[effort]}</output>
+              <span className="pro-model-selector__effort-label">{effortTitle}</span>
+              <output className="pro-model-selector__effort-value">{effortLevels[effort]}</output>
             </div>
             <div className="pro-model-selector__effort-body">
               <div className="pro-model-selector__effort-track">
-                <div
-                  className="pro-model-selector__effort-fill"
-                  style={{ width: effort === 0 ? 0 : `calc((100% - 14px) * ${effort / 3} + 7px)` }}
-                >
-                  {maxTone && <span className="pro-model-selector__effort-sheen" aria-hidden="true" />}
+                <div className="pro-model-selector__effort-glow" aria-hidden="true" />
+                <div className="pro-model-selector__effort-rail">
+                  <div className="pro-model-selector__effort-fill">
+                    <span className="pro-model-selector__effort-sheen" aria-hidden="true" />
+                  </div>
+                  <div className="pro-model-selector__effort-sparks" data-layer="inner" aria-hidden="true">
+                    {INNER_SPARKS.map((spark, i) => (
+                      <span
+                        key={i}
+                        className="pro-model-selector__effort-spark"
+                        data-star={spark.star || undefined}
+                        style={sparkStyle(spark)}
+                      />
+                    ))}
+                  </div>
+                  <div className="pro-model-selector__effort-ticks" aria-hidden="true">
+                    {Array.from({ length: maxEffort + 1 }, (_, tick) => (
+                      <span
+                        key={tick}
+                        className="pro-model-selector__effort-tick"
+                        data-filled={effort >= tick || undefined}
+                        style={{ left: `calc(${(tick / maxEffort) * 100}% - 1px)` }}
+                      />
+                    ))}
+                  </div>
+                  <span
+                    className="pro-model-selector__effort-thumb"
+                    data-dragging={dragging || undefined}
+                    style={{ left: `calc(7px + (100% - 14px) * ${ratio})` }}
+                    aria-hidden="true"
+                  />
                 </div>
-                <div className="pro-model-selector__effort-ticks" aria-hidden="true">
-                  {[0, 1, 2, 3].map((tick) => (
+                <div className="pro-model-selector__effort-sparks" data-layer="outer" aria-hidden="true">
+                  {OUTER_SPARKS.map((spark, i) => (
                     <span
-                      key={tick}
-                      className="pro-model-selector__effort-tick"
-                      data-filled={effort >= tick || undefined}
-                      style={{ left: `calc(${(tick / 3) * 100}% - ${tick === 0 ? 0 : tick === 3 ? 2 : 1}px)` }}
+                      key={i}
+                      className="pro-model-selector__effort-spark"
+                      data-star={spark.star || undefined}
+                      style={sparkStyle(spark)}
                     />
                   ))}
                 </div>
-                <span
-                  className="pro-model-selector__effort-thumb"
-                  style={{ left: `calc(7px + (100% - 14px) * ${effort / 3})` }}
-                  aria-hidden="true"
-                />
                 <input
                   className="pro-model-selector__effort-input"
                   type="range"
                   min={0}
-                  max={3}
+                  max={maxEffort}
                   step={1}
                   value={effort}
-                  aria-label="Effort"
-                  aria-valuetext={`${EFFORT_LABELS[effort]}${maxTone ? ". Max uses your usage limit faster." : ""}`}
+                  aria-label={effortTitle}
+                  aria-valuetext={`${effortLevels[effort]}${tone !== null ? `. ${tone === "ultra" ? hintUltra : hintMax}` : ""}`}
                   onChange={(event) => updateEffort(Number(event.target.value))}
+                  onPointerDown={() => setDragging(true)}
+                  onPointerUp={() => setDragging(false)}
+                  onPointerCancel={() => setDragging(false)}
+                  onBlur={() => setDragging(false)}
                 />
               </div>
               <div className="pro-model-selector__effort-ends" aria-hidden="true">
-                <span>Faster</span>
-                <span>Smarter</span>
+                <span>{effortMinLabel}</span>
+                <span>{effortMaxLabel}</span>
               </div>
             </div>
-            <div className="pro-model-selector__effort-hint" data-empty={!maxTone || undefined}>
+            <div className="pro-model-selector__effort-hint" data-empty={tone === null || undefined}>
               <div className="pro-model-selector__effort-hint-content">
                 <div className="pro-model-selector__effort-hint-body">
                   <CircleInfo width={14} height={14} className="pro-model-selector__effort-hint-icon" aria-hidden="true" />
-                  <span>{EFFORT_HINT}</span>
+                  <span className="pro-model-selector__effort-hint-stack">
+                    <span className="pro-model-selector__effort-hint-text" data-active={tone === "max" || undefined}>
+                      {hintMax}
+                    </span>
+                    <span className="pro-model-selector__effort-hint-text" data-active={tone === "ultra" || undefined}>
+                      {hintUltra}
+                    </span>
+                  </span>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="pro-model-selector__detail" ref={detailRef} data-visible={!closing || undefined} style={{ transform: `translateY(${detailY}px)` }}>
+          <div
+            className="pro-model-selector__detail"
+            ref={detailRef}
+            data-visible={(!closing && activeRow !== null) || undefined}
+            style={{ transform: `translateY(${detailY}px)` }}
+          >
             <div className="pro-model-selector__detail-body" key={detail.value}>
               <div className="pro-model-selector__detail-header">
                 <div className="pro-model-selector__detail-title">
                   <span className="pro-model-selector__detail-icon">
-                    <ModelLogo provider={detail.provider} />
+                    <ModelIcon model={detail} />
                   </span>
                   <span className="pro-model-selector__detail-name">{detail.name}</span>
                 </div>
-                <p className="pro-model-selector__detail-description">{detail.description}</p>
+                <p className="pro-model-selector__detail-description">
+                  {detail.description.trim() !== "" ? detail.description : detail.value}
+                </p>
               </div>
               <div className="pro-model-selector__detail-ratings">
                 <div className="pro-model-selector__detail-rating">
-                  <span>Intelligence</span>
+                  <span>{intelligenceLabel}</span>
                   <Dots count={detail.intelligence} />
                 </div>
                 <div className="pro-model-selector__detail-rating">
-                  <span>Speed</span>
+                  <span>{speedLabel}</span>
                   <Dots count={detail.speed} />
                 </div>
-                <p className="pro-model-selector__detail-context">
-                  <strong>{detail.context}</strong> context window
-                </p>
+                {detail.context.trim() !== "" && detail.context.trim() !== "—" && (
+                  <p className="pro-model-selector__detail-context">
+                    <strong>{detail.context}</strong> {contextLabel}
+                  </p>
+                )}
               </div>
             </div>
           </div>

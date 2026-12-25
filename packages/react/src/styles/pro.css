@@ -2074,6 +2074,7 @@ button.pro-cell:focus-visible { outline: 2px solid var(--pro-primary); outline-o
 .pro-choice { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 360px; }
 .pro-choice__head { display: flex; flex-direction: column; gap: 12px; }
 .pro-choice__label { font-size: 14px; font-weight: 500; line-height: 20px; }
+.pro-choice__req { color: var(--pro-danger); }
 .pro-choice__description { font-size: 12px; font-weight: 400; line-height: 16px; color: var(--pro-muted); }
 .pro-choice__items { display: flex; flex-direction: column; gap: 12px; }
 /* 官方实测：item 14·500·20（本地原来继承 16·400·24）；指示器 color oklch(0.9911 0 0) + flex 0 0 auto */
@@ -2974,6 +2975,12 @@ html[data-color-mode="dark"] .pro-tooltip.tooltip {
 }
 
 /* ---------- Model Selector ---------- */
+/* 官方 Storybook 实测二次 1:1 复刻（2026-12-25）：
+   trigger 36 高 / padding 0 6 0 8 / radius 24 / gap 6 / 14·500；
+   弹层 240 / padding 6 / radius 16 / overlay 阴影；行 36 / radius 10 / gap 10；
+   detail 192 / padding 12 / radius 16 / 随行 glide 150ms；
+   effort 轨 16 高 / radius 6 / edge 7px，max 档主色填充 + 流光 + 高亮滑块，
+   ultra 档再加光晕 + 流光微光 + 内外星火（inner 10 / outer 16），滑块切换 200ms cubic-bezier(.23,1,.32,1)。 */
 .pro-model-selector {
   position: relative;
   display: inline-flex;
@@ -2981,9 +2988,6 @@ html[data-color-mode="dark"] .pro-tooltip.tooltip {
   gap: 0;
   min-width: 0;
 }
-/* 官方触发器是 button--md：114×40 / padding 0 6 0 8 / gap 6 / radius 24 */
-/* 官方实测：trigger 是 button--md ghost → 36 高（本地原来 40）、padding 0 6px 0 8px、gap 6、radius 24、
-   14·500·20、transition transform .25s（无缓动函数）· background-color .1s · box-shadow .1s */
 .pro-model-selector__trigger {
   display: inline-flex;
   align-items: center;
@@ -3008,9 +3012,10 @@ html[data-color-mode="dark"] .pro-tooltip.tooltip {
   background: var(--pro-soft);
 }
 .pro-model-selector__trigger:active { transform: scale(.98); }
+.pro-model-selector__trigger[aria-expanded="true"] { transform: none; }
 .pro-model-selector__trigger:focus-visible {
   outline: 2px solid var(--pro-primary);
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
 .pro-model-selector__trigger-icon {
   display: inline-flex;
@@ -3030,6 +3035,8 @@ html[data-color-mode="dark"] .pro-tooltip.tooltip {
 }
 .pro-model-selector__trigger-indicator {
   flex: none;
+  width: 16px;
+  height: 16px;
   color: var(--pro-muted);
   stroke-width: 1.5;
   transition: rotate .15s cubic-bezier(.23, 1, .32, 1);
@@ -3044,12 +3051,18 @@ html[data-color-mode="dark"] .pro-tooltip.tooltip {
   display: flex;
   flex-direction: column;
   width: 240px;
+  max-width: calc(100vw - 16px);
   padding: 6px;
-  border-radius: var(--pro-r-card);
+  border-radius: 16px;
   background: var(--pro-surface);
+  color: var(--pro-fg);
   box-shadow: 0 2px 8px rgb(0 0 0 / .06), 0 -6px 12px rgb(0 0 0 / .03), 0 14px 28px rgb(0 0 0 / .08);
   transform-origin: bottom right;
   animation: pro-model-pop-in .15s ease;
+}
+html[data-color-mode="dark"] .pro-model-selector__popover,
+html[data-color-mode="dark"] .pro-model-selector__detail {
+  box-shadow: 0 2px 8px rgb(0 0 0 / .3), 0 -6px 12px rgb(0 0 0 / .2), 0 14px 28px rgb(0 0 0 / .4);
 }
 .pro-model-selector.is-closing .pro-model-selector__popover {
   animation: pro-model-pop-out .1s ease forwards;
@@ -3057,6 +3070,9 @@ html[data-color-mode="dark"] .pro-tooltip.tooltip {
 }
 @keyframes pro-model-pop-in {
   from { opacity: 0; transform: translateY(4px) scale(.95); }
+}
+@keyframes pro-model-pop-out {
+  to { opacity: 0; transform: translateY(0) scale(.95); }
 }
 .pro-model-selector__popover[data-placement="bottom"] {
   top: calc(100% + 8px);
@@ -3066,9 +3082,6 @@ html[data-color-mode="dark"] .pro-tooltip.tooltip {
 }
 @keyframes pro-model-pop-in-bottom {
   from { opacity: 0; transform: translateY(-4px) scale(.95); }
-}
-@keyframes pro-model-pop-out {
-  to { opacity: 0; transform: translateY(0) scale(.95); }
 }
 .pro-model-selector__title {
   padding: 6px 8px 2px;
@@ -3110,7 +3123,7 @@ html[data-color-mode="dark"] .pro-tooltip.tooltip {
   height: 36px;
   padding: 0 28px 0 8px;
   border: 0;
-  border-radius: calc(var(--pro-r-card) - 6px);
+  border-radius: 10px;
   background: transparent;
   color: var(--pro-fg);
   font: inherit;
@@ -3122,7 +3135,9 @@ html[data-color-mode="dark"] .pro-tooltip.tooltip {
 }
 .pro-model-selector__item[data-highlighted] { background: var(--pro-soft); }
 .pro-model-selector__item:active { transform: scale(.995); }
-.pro-model-selector__item:focus-visible {
+.pro-model-selector__item:focus-visible,
+.pro-model-selector__item[data-focus-visible="true"] {
+  background: var(--pro-soft);
   outline: none;
   box-shadow: inset 0 0 0 2px var(--pro-primary);
 }
@@ -3178,26 +3193,29 @@ html[data-color-mode="dark"] .pro-model-selector__chip {
   left: calc(100% + 8px);
   top: 0;
   width: 192px;
+  max-height: calc(100dvh - 16px);
   padding: 12px;
-  border-radius: var(--pro-r-card);
+  border-radius: 16px;
   background: var(--pro-surface);
+  color: var(--pro-fg);
   box-shadow: 0 2px 8px rgb(0 0 0 / .06), 0 -6px 12px rgb(0 0 0 / .03), 0 14px 28px rgb(0 0 0 / .08);
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
-  transition: opacity .1s cubic-bezier(.23, 1, .32, 1), visibility 0s linear .1s,
-    transform .15s cubic-bezier(.23, 1, .32, 1);
+  transition: opacity .1s cubic-bezier(.23, 1, .32, 1), visibility 0s linear .1s;
 }
 .pro-model-selector__detail[data-visible] {
   visibility: visible;
   opacity: 1;
-  transition: opacity .15s cubic-bezier(.23, 1, .32, 1),
-    transform .15s cubic-bezier(.23, 1, .32, 1);
+  pointer-events: auto;
+  transition: opacity .15s cubic-bezier(.23, 1, .32, 1), transform .15s cubic-bezier(.23, 1, .32, 1);
 }
 .pro-model-selector__detail-body {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
   animation: pro-model-detail-fade .12s cubic-bezier(.23, 1, .32, 1);
 }
 @keyframes pro-model-detail-fade {
@@ -3277,12 +3295,63 @@ html[data-color-mode="dark"] .pro-model-selector__dot[data-filled] { background:
   font-variant-numeric: tabular-nums;
 }
 
+/* Effort 滑块：官方变量与微动效 1:1 */
 .pro-model-selector__effort {
+  --ms-accent: var(--pro-primary);
+  --ms-on-accent: oklch(0.9911 0 0);
+  --ms-track: var(--pro-soft);
+  --ms-ring: color-mix(in oklab, var(--pro-fg) 5%, transparent);
+  --ms-fill: color-mix(in oklab, var(--pro-fg) 22%, transparent);
+  --ms-thumb: var(--pro-surface);
+  --ms-thumb-shadow: 0 0 0 .5px color-mix(in oklab, var(--pro-fg) 16%, transparent),
+    0 1px 2px color-mix(in oklab, var(--pro-fg) 18%, transparent);
+  --ms-tick-filled: color-mix(in oklab, var(--pro-surface) 85%, transparent);
+  --ms-tick-empty: color-mix(in oklab, var(--pro-fg) 20%, transparent);
+  --ms-glow: color-mix(in oklab, var(--pro-primary) 30%, transparent);
+  --ms-thumb-glow: color-mix(in oklab, var(--pro-primary) 22%, transparent);
+  --ms-sheen-color: var(--ms-on-accent);
+  --ms-spark-color: color-mix(in oklab, var(--pro-primary) 80%, black);
+  --ms-spark-color: oklch(from var(--pro-primary) min(l, .57) c h);
+  --ms-star-color: color-mix(in oklab, var(--pro-primary) 88%, black);
+  --ms-star-color: oklch(from var(--pro-primary) min(l, .6) c h);
+  --ms-star-center: var(--ms-star-color);
   display: flex;
   flex-direction: column;
   gap: 0;
   padding: 12px 8px 8px;
   border-top: 1px solid var(--pro-separator);
+}
+html[data-color-mode="dark"] .pro-model-selector__effort {
+  --ms-ring: color-mix(in oklab, var(--pro-fg) 6%, transparent);
+  --ms-thumb: var(--pro-fg);
+  --ms-thumb-shadow: 0 0 0 .5px color-mix(in oklab, black 35%, transparent),
+    0 1px 2px color-mix(in oklab, black 45%, transparent);
+  --ms-glow: color-mix(in oklab, var(--pro-primary) 45%, transparent);
+  --ms-thumb-glow: color-mix(in oklab, var(--pro-primary) 32%, transparent);
+  --ms-spark-color: color-mix(in oklab, var(--pro-primary) 45%, white);
+  --ms-spark-color: oklch(from var(--pro-primary) max(l, .84) calc(c * .45) h);
+  --ms-star-color: color-mix(in oklab, var(--pro-primary) 30%, white);
+  --ms-star-color: oklch(from var(--pro-primary) max(l, .9) calc(c * .36) h);
+  --ms-star-center: color-mix(in oklab, var(--pro-primary) 6%, white);
+  --ms-sheen-color: var(--ms-spark-color);
+}
+.pro-model-selector__effort[data-tone="max"],
+.pro-model-selector__effort[data-tone="ultra"] {
+  --ms-fill: var(--ms-accent);
+  --ms-thumb: var(--ms-on-accent);
+  --ms-thumb-shadow: 0 0 0 .5px color-mix(in oklab, black 35%, transparent),
+    0 1px 2px color-mix(in oklab, black 45%, transparent);
+  --ms-tick-filled: color-mix(in oklab, var(--ms-on-accent) 80%, transparent);
+}
+.pro-model-selector__effort[data-tone="max"] {
+  --ms-thumb-shadow: 0 0 0 1px color-mix(in oklab, var(--ms-accent) 55%, transparent),
+    0 1px 2px color-mix(in oklab, black 25%, transparent);
+  --ms-tick-empty: color-mix(in oklab, var(--pro-fg) 30%, transparent);
+}
+html[data-color-mode="dark"] .pro-model-selector__effort[data-tone="max"] {
+  --ms-thumb-shadow: 0 0 0 .5px color-mix(in oklab, black 35%, transparent),
+    0 1px 2px color-mix(in oklab, black 45%, transparent);
+  --ms-tick-empty: color-mix(in oklab, var(--pro-fg) 20%, transparent);
 }
 .pro-model-selector__effort-header {
   display: flex;
@@ -3304,49 +3373,117 @@ html[data-color-mode="dark"] .pro-model-selector__dot[data-filled] { background:
   position: relative;
   height: 16px;
   border-radius: 6px;
-  background: var(--pro-soft);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--pro-fg) 5%, transparent);
+  background-color: var(--ms-track);
+  box-shadow: inset 0 0 0 1px var(--ms-ring);
   cursor: pointer;
   transition: background-color .15s ease, box-shadow .15s ease;
 }
-.pro-model-selector__effort-track:hover {
-  background: color-mix(in oklab, var(--pro-soft) 94%, var(--pro-fg));
+.pro-model-selector__effort:not([data-tone]) .pro-model-selector__effort-track:hover {
+  --ms-track: color-mix(in oklab, var(--pro-soft) 94%, var(--pro-fg));
+  --ms-fill: color-mix(in oklab, var(--pro-fg) 26%, transparent);
+  --ms-ring: color-mix(in oklab, var(--pro-fg) 7%, transparent);
+}
+.pro-model-selector__effort:not([data-tone]) .pro-model-selector__effort-track:hover .pro-model-selector__effort-thumb {
+  --ms-thumb-shadow: 0 0 0 .5px color-mix(in oklab, var(--pro-fg) 18%, transparent),
+    0 2px 6px color-mix(in oklab, var(--pro-fg) 22%, transparent);
 }
 .pro-model-selector__effort-track:has(.pro-model-selector__effort-input:focus-visible) {
   box-shadow: inset 0 0 0 1px var(--pro-primary), 0 0 0 2px color-mix(in oklab, var(--pro-primary) 30%, transparent);
 }
+.pro-model-selector__effort-glow {
+  position: absolute;
+  inset: -6px;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  scale: .96;
+  background-image: radial-gradient(circle 13px at calc(100% - 13px) 50%, var(--ms-thumb-glow),
+    color-mix(in oklab, var(--ms-thumb-glow) 35%, transparent) 50%, transparent);
+  transition: opacity .2s ease, scale .2s cubic-bezier(.23, 1, .32, 1), visibility .2s;
+}
+.pro-model-selector__effort-glow::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 6px;
+  box-shadow: 0 0 12px var(--ms-glow);
+  animation: pro-model-effort-glow 10s ease-in-out infinite;
+  animation-play-state: inherit;
+}
+.pro-model-selector__effort[data-tone="ultra"]:not([data-disabled]) .pro-model-selector__effort-glow {
+  visibility: visible;
+  opacity: 1;
+  scale: 1;
+}
+.pro-model-selector__effort-rail {
+  position: absolute;
+  inset-block: 0;
+  left: 7px;
+  right: 7px;
+  isolation: isolate;
+}
 .pro-model-selector__effort-fill {
   position: absolute;
-  left: 0;
+  left: -7px;
   top: 0;
   bottom: 0;
+  width: calc(14px + (100% - 14px) * var(--model-selector-ratio, 0));
   overflow: hidden;
   border-radius: 6px;
-  background: color-mix(in oklab, var(--pro-fg) 22%, transparent);
+  background-color: var(--ms-fill);
   transition: width .2s cubic-bezier(.23, 1, .32, 1), background-color .15s ease;
 }
-.pro-model-selector__effort[data-tone="max"] .pro-model-selector__effort-fill {
-  background: var(--pro-primary);
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / .06);
+.pro-model-selector__effort[data-tone="max"] .pro-model-selector__effort-fill,
+.pro-model-selector__effort[data-tone="ultra"] .pro-model-selector__effort-fill {
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, black 6%, transparent);
 }
+.pro-model-selector__effort-fill::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity .15s ease;
+  background-image:
+    linear-gradient(in oklab 90deg, color-mix(in oklab, var(--pro-surface) 55%, transparent) 0%,
+      color-mix(in oklab, var(--pro-surface) 15%, transparent) 60%, transparent 100%),
+    linear-gradient(in oklab 90deg, transparent 45%, color-mix(in oklab, var(--pro-fg) 32%, transparent) 100%),
+    linear-gradient(in oklab 115deg, transparent 30%, color-mix(in oklab, var(--pro-fg) 16%, transparent) 50%,
+      transparent 70%);
+}
+.pro-model-selector__effort[data-tone="max"] .pro-model-selector__effort-fill::after,
+.pro-model-selector__effort[data-tone="ultra"] .pro-model-selector__effort-fill::after { opacity: 1; }
 .pro-model-selector__effort-sheen {
   position: absolute;
   inset: 0;
-  background: linear-gradient(115deg, transparent 42%, rgb(255 255 255 / .12) 47%,
-    rgb(255 255 255 / .28) 50%, rgb(255 255 255 / .12) 53%, transparent 58%);
-  transform: translateX(-120%);
+  pointer-events: none;
+  opacity: 0;
+  background-image: linear-gradient(in oklab 115deg, transparent 42%,
+    color-mix(in oklab, var(--ms-sheen-color) 18%, transparent) 47%,
+    color-mix(in oklab, var(--ms-sheen-color) 18%, transparent) 50%,
+    color-mix(in oklab, var(--ms-sheen-color) 18%, transparent) 53%, transparent 58%);
+  translate: -100% 0;
+  transition: opacity .15s ease;
   animation: pro-model-effort-sheen 8s ease-in-out infinite;
-  animation-play-state: inherit;
+  animation-play-state: paused;
 }
-@keyframes pro-model-effort-sheen {
-  60%, 100% { transform: translateX(120%); }
+.pro-model-selector__effort[data-tone="max"] .pro-model-selector__effort-sheen {
+  opacity: 1;
+  animation-play-state: running;
 }
+.pro-model-selector__effort[data-tone="ultra"] .pro-model-selector__effort-sheen {
+  opacity: .25;
+  animation-play-state: running;
+}
+.pro-model-selector__effort:has(.pro-model-selector__effort-thumb[data-dragging]) .pro-model-selector__effort-sheen { opacity: 0; }
+.pro-model-selector.is-closing .pro-model-selector__effort-sheen,
+.pro-model-selector.is-closing .pro-model-selector__effort-glow::before,
+.pro-model-selector.is-closing .pro-model-selector__effort-sparks { animation-play-state: paused; }
 .pro-model-selector__effort-ticks {
   position: absolute;
-  left: 7px;
-  right: 7px;
-  top: 0;
-  bottom: 0;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
 }
 .pro-model-selector__effort-tick {
   position: absolute;
@@ -3354,26 +3491,20 @@ html[data-color-mode="dark"] .pro-model-selector__dot[data-filled] { background:
   width: 2px;
   height: 4px;
   border-radius: 1px;
-  background: color-mix(in oklab, var(--pro-fg) 20%, transparent);
+  background-color: var(--ms-tick-empty);
   transform: translateY(-50%);
   transition: background-color .2s cubic-bezier(.23, 1, .32, 1);
 }
-.pro-model-selector__effort-tick[data-filled] {
-  background: color-mix(in oklab, var(--pro-surface) 85%, transparent);
-}
-.pro-model-selector__effort[data-tone="max"] .pro-model-selector__effort-tick {
-  background: color-mix(in oklab, var(--pro-fg) 30%, transparent);
-}
-.pro-model-selector__effort[data-tone="max"] .pro-model-selector__effort-tick[data-filled] {
-  background: color-mix(in oklab, var(--pro-surface) 80%, transparent);
-}
+.pro-model-selector__effort-tick[data-filled] { background-color: var(--ms-tick-filled); }
 .pro-model-selector__effort-thumb {
   position: absolute;
   top: 50%;
+  z-index: 3;
   width: 14px;
   height: 16px;
   transform: translate(-50%, -50%);
   pointer-events: none;
+  transition: left .2s cubic-bezier(.23, 1, .32, 1), box-shadow .15s cubic-bezier(0, 0, .2, 1);
 }
 .pro-model-selector__effort-thumb::after {
   content: "";
@@ -3382,25 +3513,19 @@ html[data-color-mode="dark"] .pro-model-selector__dot[data-filled] { background:
   height: 12px;
   margin: 2px auto 0;
   border-radius: 4px;
-  background: var(--pro-surface);
-  box-shadow: 0 0 0 .5px color-mix(in oklab, var(--pro-fg) 16%, transparent),
-    0 1px 2px color-mix(in oklab, var(--pro-fg) 18%, transparent);
-  transition: box-shadow .15s ease, background-color .15s ease;
+  background-color: var(--ms-thumb);
+  box-shadow: var(--ms-thumb-shadow);
+  transition: box-shadow .15s cubic-bezier(0, 0, .2, 1), background-color .15s ease;
 }
-.pro-model-selector__effort[data-tone="max"] .pro-model-selector__effort-thumb::after {
-  background: oklch(1 0 0);
-  box-shadow: 0 0 0 .5px rgb(0 0 0 / .35), 0 1px 2px rgb(0 0 0 / .45);
-}
-.pro-model-selector__effort-track:hover .pro-model-selector__effort-thumb::after {
-  box-shadow: 0 0 0 .5px color-mix(in oklab, var(--pro-fg) 18%, transparent),
-    0 2px 6px color-mix(in oklab, var(--pro-fg) 22%, transparent);
+.pro-model-selector__effort:not([data-tone]) .pro-model-selector__effort-thumb[data-dragging] {
+  --ms-thumb: color-mix(in oklab, var(--pro-surface) 78%, var(--pro-fg));
 }
 .pro-model-selector__effort-input {
   position: absolute;
   left: 0;
   right: 0;
   top: 50%;
-  z-index: 3;
+  z-index: 5;
   width: 100%;
   height: 32px;
   margin: 0;
@@ -3410,6 +3535,92 @@ html[data-color-mode="dark"] .pro-model-selector__dot[data-filled] { background:
   opacity: 0;
   cursor: pointer;
   transform: translateY(-50%);
+}
+
+/* 星火：inner 10 粒（白色，贴着轨道内）；outer 16 粒（accent 衍生色，上下浮出轨道） */
+.pro-model-selector__effort-sparks {
+  position: absolute;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity .2s ease, visibility .2s;
+  animation-play-state: inherit;
+}
+.pro-model-selector__effort-sparks[data-layer="inner"] {
+  inset-block: 4px;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  height: 8px;
+  --_color: var(--ms-on-accent);
+  --_star-color: var(--ms-on-accent);
+  --_star-center: var(--ms-on-accent);
+  --_star-size: 7px;
+  --_speed: 3.5px;
+}
+.pro-model-selector__effort-sparks[data-layer="outer"] {
+  inset: 0;
+  z-index: 4;
+  --_above: 10px;
+  --_below: 6px;
+}
+.pro-model-selector__effort[data-tone="ultra"]:not([data-disabled]) .pro-model-selector__effort-sparks {
+  visibility: visible;
+  opacity: 1;
+}
+.pro-model-selector__effort-sparks[data-layer="inner"] > * {
+  inset-block-start: calc(var(--_v) * 100% - var(--_size) / 2);
+}
+.pro-model-selector__effort-sparks[data-layer="outer"] > * {
+  --_reach: calc(((1 - var(--_side, 1)) * var(--_above) + (1 + var(--_side, 1)) * var(--_below)) / 2);
+  --_room: max(0px, var(--_reach) - 2px - var(--_size) / 2);
+  --_dy: calc(var(--_side, 1) * 2px);
+  inset-block-start: calc(50% + var(--_side, 1) * (50% + var(--_v) * var(--_room)) - var(--_size) / 2);
+}
+.pro-model-selector__effort-spark {
+  --_size: 4px;
+  --_color: var(--ms-spark-color);
+  --_speed: 1.2px;
+  --_dx: calc(var(--_life, 7) * var(--_speed));
+  --_peak: calc(.45 + .55 * var(--_x, .5));
+  --_dy: 0px;
+  position: absolute;
+  left: calc(var(--_x, .5) * 100% - var(--_size) / 2);
+  top: calc(var(--_v, .5) * 100% - var(--_size) / 2);
+  width: var(--_size);
+  height: var(--_size);
+  border-radius: 999px;
+  background-image: radial-gradient(closest-side, var(--_color) 35%,
+    color-mix(in oklab, var(--_color) 30%, transparent) 65%, transparent);
+  opacity: 0;
+  animation-name: pro-model-effort-drift;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-fill-mode: none;
+  animation-play-state: inherit;
+}
+.pro-model-selector__effort-spark[data-star] {
+  --_size: var(--_star-size, 9px);
+  background-image: radial-gradient(closest-side, var(--_star-center) 20%, var(--_star-color) 60%);
+  border-radius: 0;
+  animation-name: pro-model-effort-twinkle;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><path d='M5 0C5.25 3.75 6.25 4.75 10 5C6.25 5.25 5.25 6.25 5 10C4.75 6.25 3.75 5.25 0 5C3.75 4.75 4.75 3.75 5 0Z'/></svg>") 50% center / contain no-repeat;
+}
+@keyframes pro-model-effort-drift {
+  0% { opacity: 0; scale: 1; translate: calc(var(--_dx) * -.5) 0; }
+  20%, 70% { opacity: var(--_peak); }
+  100% { opacity: 0; scale: .5; translate: calc(var(--_dx) * .5) var(--_dy); }
+}
+@keyframes pro-model-effort-twinkle {
+  0%, 100% { opacity: 0; scale: .4; }
+  50% { opacity: var(--_peak); scale: 1; }
+}
+@keyframes pro-model-effort-sheen {
+  0% { translate: -100% 0; }
+  60%, 100% { translate: 100% 0; }
+}
+@keyframes pro-model-effort-glow {
+  50% { opacity: .75; }
 }
 .pro-model-selector__effort-ends {
   display: flex;
@@ -3439,7 +3650,43 @@ html[data-color-mode="dark"] .pro-model-selector__dot[data-filled] { background:
   transition: translate .2s cubic-bezier(.23, 1, .32, 1);
 }
 .pro-model-selector__effort-hint[data-empty] .pro-model-selector__effort-hint-body { translate: 0 -4px; }
-.pro-model-selector__effort-hint-icon { flex: none; margin-top: 1px; }
+.pro-model-selector__effort-hint-icon {
+  flex: none;
+  margin-top: 1px;
+  transition: opacity .2s cubic-bezier(.23, 1, .32, 1), visibility .2s;
+}
+.pro-model-selector__effort-hint[data-empty] .pro-model-selector__effort-hint-icon {
+  visibility: hidden;
+  opacity: 0;
+}
+.pro-model-selector__effort-hint-stack {
+  flex: 1 1 0%;
+  min-width: 0;
+  display: grid;
+}
+.pro-model-selector__effort-hint-text {
+  grid-area: 1 / 1;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity .2s cubic-bezier(.23, 1, .32, 1), visibility .2s;
+}
+.pro-model-selector__effort-hint-text[data-active] {
+  visibility: visible;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pro-model-selector__effort-sheen,
+  .pro-model-selector__effort-glow::before,
+  .pro-model-selector__effort-spark { animation: none !important; }
+  .pro-model-selector__effort-spark[data-star] { opacity: 0; }
+  .pro-model-selector__effort-thumb,
+  .pro-model-selector__effort-fill,
+  .pro-model-selector__effort-tick,
+  .pro-model-selector__effort-glow,
+  .pro-model-selector__effort-sparks,
+  .pro-model-selector__detail,
+  .pro-model-selector__popover { transition: none !important; }
+}
 
 .pro-model-demo {
   position: relative;
@@ -3721,7 +3968,7 @@ html[data-color-mode="dark"] .pro-model-selector__dot[data-filled] { background:
   min-height: 56px;
   max-height: 240px;
   margin: 0 0 56px;
-  padding: 12px 12px 8px;
+  padding: 16px 16px 10px;
   border: 0;
   border-radius: 12px;
   background: transparent;

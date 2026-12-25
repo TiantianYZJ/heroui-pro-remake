@@ -28,6 +28,7 @@ export interface ProChoiceItem {
 export function ProChoiceGroup({
   type = "checkbox",
   label,
+  required = false,
   description,
   items,
   value,
@@ -35,6 +36,7 @@ export function ProChoiceGroup({
 }: {
   type?: "checkbox" | "radio";
   label: string;
+  required?: boolean;
   description?: string;
   items: ProChoiceItem[];
   value: string[] | string;
@@ -56,7 +58,15 @@ export function ProChoiceGroup({
   return (
     <div className="pro-choice" data-type={type} role={type === "radio" ? "radiogroup" : "group"} aria-label={label}>
       <div className="pro-choice__head">
-        <span className="pro-choice__label">{label}</span>
+        <span className="pro-choice__label">
+          {label}
+          {required ? (
+            <span className="pro-choice__req" aria-hidden="true">
+              {" "}
+              *
+            </span>
+          ) : null}
+        </span>
         {description !== undefined && <span className="pro-choice__description">{description}</span>}
       </div>
       <div className="pro-choice__items">
