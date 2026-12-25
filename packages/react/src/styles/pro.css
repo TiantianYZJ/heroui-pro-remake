@@ -2984,6 +2984,7 @@ html[data-color-mode="dark"] .pro-tooltip.tooltip {
 .pro-model-selector {
   position: relative;
   display: inline-flex;
+  flex: none;
   flex-direction: row;
   gap: 0;
   min-width: 0;
@@ -3026,11 +3027,13 @@ html[data-color-mode="dark"] .pro-tooltip.tooltip {
   height: 16px;
 }
 .pro-model-selector__trigger-icon > svg { width: 100%; height: 100%; }
+/* 用户要求：不限制模型按钮宽度，长模型名完整展示（不再 160px 截断）。 */
 .pro-model-selector__trigger-name {
+  flex: none;
   min-width: 0;
-  max-width: 160px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  max-width: none;
+  overflow: visible;
+  text-overflow: clip;
   white-space: nowrap;
 }
 .pro-model-selector__trigger-indicator {
@@ -3242,13 +3245,12 @@ html[data-color-mode="dark"] .pro-model-selector__chip {
 .pro-model-selector__detail-icon > svg { width: 100%; height: 100%; }
 .pro-model-selector__detail-name {
   min-width: 0;
-  overflow: hidden;
   color: var(--pro-fg);
   font-size: 14px;
   font-weight: 600;
   line-height: 20px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .pro-model-selector__detail-description {
   margin: 0;
