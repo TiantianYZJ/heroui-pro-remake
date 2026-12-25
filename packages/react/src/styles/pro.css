@@ -3301,6 +3301,8 @@ html[data-color-mode="dark"] .pro-model-selector__dot[data-filled] { background:
 .pro-model-selector__effort {
   --ms-accent: var(--pro-primary);
   --ms-on-accent: oklch(0.9911 0 0);
+  --ms-fill-shine: var(--pro-surface);
+  --ms-fill-shade: var(--pro-fg);
   --ms-track: var(--pro-soft);
   --ms-ring: color-mix(in oklab, var(--pro-fg) 5%, transparent);
   --ms-fill: color-mix(in oklab, var(--pro-fg) 22%, transparent);
@@ -3324,18 +3326,26 @@ html[data-color-mode="dark"] .pro-model-selector__dot[data-filled] { background:
   border-top: 1px solid var(--pro-separator);
 }
 html[data-color-mode="dark"] .pro-model-selector__effort {
+  /* 深色下轨道仍保持官方 P2 的鲜艳蓝填充 + 左浅右深渐变（不随 --pro-primary 变浅），
+     thumb 白块外露出 2px 深蓝环，符合官方视觉。 */
+  --ms-accent: oklch(0.6204 0.195 253.83);
+  --ms-fill-shine: oklch(1 0 0);
+  --ms-fill-shade: oklch(0.16 0.035 253.83);
   --ms-ring: color-mix(in oklab, var(--pro-fg) 6%, transparent);
   --ms-thumb: var(--pro-fg);
   --ms-thumb-shadow: 0 0 0 .5px color-mix(in oklab, black 35%, transparent),
     0 1px 2px color-mix(in oklab, black 45%, transparent);
-  --ms-glow: color-mix(in oklab, var(--pro-primary) 45%, transparent);
-  --ms-thumb-glow: color-mix(in oklab, var(--pro-primary) 32%, transparent);
-  --ms-spark-color: color-mix(in oklab, var(--pro-primary) 45%, white);
-  --ms-spark-color: oklch(from var(--pro-primary) max(l, .84) calc(c * .45) h);
-  --ms-star-color: color-mix(in oklab, var(--pro-primary) 30%, white);
-  --ms-star-color: oklch(from var(--pro-primary) max(l, .9) calc(c * .36) h);
-  --ms-star-center: color-mix(in oklab, var(--pro-primary) 6%, white);
+  --ms-glow: color-mix(in oklab, var(--ms-accent) 34%, transparent);
+  --ms-thumb-glow: color-mix(in oklab, var(--ms-accent) 22%, transparent);
+  --ms-spark-color: color-mix(in oklab, var(--ms-accent) 45%, white);
+  --ms-spark-color: oklch(from var(--ms-accent) max(l, .84) calc(c * .45) h);
+  --ms-star-color: color-mix(in oklab, var(--ms-accent) 30%, white);
+  --ms-star-color: oklch(from var(--ms-accent) max(l, .9) calc(c * .36) h);
+  --ms-star-center: color-mix(in oklab, var(--ms-accent) 6%, white);
   --ms-sheen-color: var(--ms-spark-color);
+}
+html[data-color-mode="dark"] :is(.pro-model-selector__effort-glow, .pro-model-selector__effort-sheen, .pro-model-selector__effort-sparks) {
+  mix-blend-mode: plus-lighter;
 }
 .pro-model-selector__effort[data-tone="max"],
 .pro-model-selector__effort[data-tone="ultra"] {
@@ -3357,14 +3367,61 @@ html[data-color-mode="dark"] .pro-model-selector__effort[data-tone="max"] {
 }
 .pro-model-selector__effort-header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 4px;
   color: var(--pro-muted);
   font-size: 12px;
   line-height: 16px;
 }
 .pro-model-selector__effort-label { font-weight: 400; }
-.pro-model-selector__effort-value { color: var(--pro-fg); font-weight: 500; }
+.pro-model-selector__effort-value {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  overflow: hidden;
+  color: var(--pro-fg);
+  font-weight: 500;
+}
+.pro-model-selector__effort-value-window {
+  position: relative;
+  display: inline-grid;
+  align-items: center;
+  min-width: 2em;
+  height: 16px;
+  overflow: hidden;
+  line-height: 16px;
+}
+.pro-model-selector__effort-value-text {
+  grid-area: 1 / 1;
+  display: block;
+  white-space: nowrap;
+  line-height: 16px;
+  will-change: transform, opacity, filter;
+}
+.pro-model-selector__effort-value-text.is-old { animation: ms-value-out-up 190ms cubic-bezier(.4, 0, .8, 1) both; }
+.pro-model-selector__effort-value-text.is-new { animation: ms-value-in-up 250ms 180ms cubic-bezier(.22, .61, .36, 1) both; }
+.pro-model-selector__effort-value-text.is-old[data-dir="down"] { animation-name: ms-value-out-down; }
+.pro-model-selector__effort-value-text.is-new[data-dir="down"] { animation-name: ms-value-in-down; }
+@keyframes ms-value-out-up {
+  0% { opacity: 1; filter: blur(0); transform: translateY(0); }
+  50% { opacity: .66; filter: blur(2.6px); transform: translateY(-3px); }
+  100% { opacity: 0; filter: blur(7px); transform: translateY(-7px); }
+}
+@keyframes ms-value-in-up {
+  0% { opacity: 0; filter: blur(7px); transform: translateY(8px); }
+  45% { opacity: .66; filter: blur(3px); transform: translateY(2.5px); }
+  100% { opacity: 1; filter: blur(0); transform: translateY(0); }
+}
+@keyframes ms-value-out-down {
+  0% { opacity: 1; filter: blur(0); transform: translateY(0); }
+  50% { opacity: .66; filter: blur(2.6px); transform: translateY(3px); }
+  100% { opacity: 0; filter: blur(7px); transform: translateY(7px); }
+}
+@keyframes ms-value-in-down {
+  0% { opacity: 0; filter: blur(7px); transform: translateY(-8px); }
+  45% { opacity: .66; filter: blur(3px); transform: translateY(-2.5px); }
+  100% { opacity: 1; filter: blur(0); transform: translateY(0); }
+}
 .pro-model-selector__effort-body {
   display: flex;
   flex-direction: column;
@@ -3429,7 +3486,7 @@ html[data-color-mode="dark"] .pro-model-selector__effort[data-tone="max"] {
   left: -7px;
   top: 0;
   bottom: 0;
-  width: calc(14px + (100% - 14px) * var(--model-selector-ratio, 0));
+  width: calc(14px + var(--model-selector-ratio, 0) * 100%);
   overflow: hidden;
   border-radius: 6px;
   background-color: var(--ms-fill);
@@ -3447,10 +3504,10 @@ html[data-color-mode="dark"] .pro-model-selector__effort[data-tone="max"] {
   opacity: 0;
   transition: opacity .15s ease;
   background-image:
-    linear-gradient(in oklab 90deg, color-mix(in oklab, var(--pro-surface) 55%, transparent) 0%,
-      color-mix(in oklab, var(--pro-surface) 15%, transparent) 60%, transparent 100%),
-    linear-gradient(in oklab 90deg, transparent 45%, color-mix(in oklab, var(--pro-fg) 32%, transparent) 100%),
-    linear-gradient(in oklab 115deg, transparent 30%, color-mix(in oklab, var(--pro-fg) 16%, transparent) 50%,
+    linear-gradient(in oklab 90deg, color-mix(in oklab, var(--ms-fill-shine) 55%, transparent) 0%,
+      color-mix(in oklab, var(--ms-fill-shine) 15%, transparent) 60%, transparent 100%),
+    linear-gradient(in oklab 90deg, transparent 45%, color-mix(in oklab, var(--ms-fill-shade) 32%, transparent) 100%),
+    linear-gradient(in oklab 115deg, transparent 30%, color-mix(in oklab, var(--ms-fill-shade) 16%, transparent) 50%,
       transparent 70%);
 }
 .pro-model-selector__effort[data-tone="max"] .pro-model-selector__effort-fill::after,
@@ -3677,6 +3734,13 @@ html[data-color-mode="dark"] .pro-model-selector__effort[data-tone="max"] {
   opacity: 1;
 }
 @media (prefers-reduced-motion: reduce) {
+  .pro-model-selector__effort-value-text.is-old { display: none; }
+  .pro-model-selector__effort-value-text.is-new {
+    animation: none !important;
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+  }
   .pro-model-selector__effort-sheen,
   .pro-model-selector__effort-glow::before,
   .pro-model-selector__effort-spark { animation: none !important; }

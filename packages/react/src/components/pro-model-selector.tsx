@@ -379,6 +379,26 @@ export function ProModelSelector({
   const hintMax = effortHint ?? DEFAULT_HINT_MAX;
   const hintUltra = effortHint ?? DEFAULT_HINT_ULTRA;
 
+  // 强度文案切换动画（2026-12-25）：先非线性高斯模糊旧字 → 旧字上移/下移退场、新字从反方向滑入 → 非线性解除模糊。
+  // 文字位移严格限制在值窗口（overflow hidden）内；升档：旧字上移、新字从下进；降档：旧字下移、新字从上进。
+  const levelsKey = effortLevels.join("\u0001");
+  const [valueSwap, setValueSwap] = useState<{ from: string; to: string; dir: "up" | "down"; seq: number } | null>(null);
+  const prevEffortRef = useRef(effort);
+  useEffect(() => {
+    const prev = prevEffortRef.current;
+    if (prev === effort) return;
+    prevEffortRef.current = effort;
+    setValueSwap({
+      from: effortLevels[prev] ?? "",
+      to: effortLevels[effort] ?? "",
+      dir: effort > prev ? "up" : "down",
+      seq: Date.now(),
+    });
+    const timer = window.setTimeout(() => setValueSwap(null), 520);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [effort, levelsKey]);
+
   function moveFocus(event: ReactKeyboardEvent, index: number) {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
     event.preventDefault();
@@ -503,7 +523,31 @@ export function ProModelSelector({
           >
             <div className="pro-model-selector__effort-header">
               <span className="pro-model-selector__effort-label">{effortTitle}</span>
-              <output className="pro-model-selector__effort-value">{effortLevels[effort]}</output>
+              <output className="pro-model-selector__effort-value" aria-live="polite">
+                {valueSwap !== null ? (
+                  <span className="pro-model-selector__effort-value-window">
+                    <span
+                      key={`from-${valueSwap.seq}`}
+                      className="pro-model-selector__effort-value-text is-old"
+                      data-dir={valueSwap.dir}
+                      aria-hidden="true"
+                    >
+                      {valueSwap.from}
+                    </span>
+                    <span
+                      key={`to-${valueSwap.seq}`}
+                      className="pro-model-selector__effort-value-text is-new"
+                      data-dir={valueSwap.dir}
+                    >
+                      {valueSwap.to}
+                    </span>
+                  </span>
+                ) : (
+                  <span className="pro-model-selector__effort-value-window">
+                    <span className="pro-model-selector__effort-value-text is-static">{effortLevels[effort]}</span>
+                  </span>
+                )}
+              </output>
             </div>
             <div className="pro-model-selector__effort-body">
               <div className="pro-model-selector__effort-track">
@@ -535,7 +579,7 @@ export function ProModelSelector({
                   <span
                     className="pro-model-selector__effort-thumb"
                     data-dragging={dragging || undefined}
-                    style={{ left: `calc(7px + (100% - 14px) * ${ratio})` }}
+                    style={{ left: `calc(100% * ${ratio})` }}
                     aria-hidden="true"
                   />
                 </div>
