@@ -109,7 +109,8 @@ export function ProPromptInput({
   const fileRef = useRef<HTMLInputElement>(null);
   const timerRef = useRef<number | null>(null);
   const compact = layout === "compact";
-  const canSend = status !== "ready" || value.trim().length > 0;
+  const hasDraft = value.trim().length > 0;
+  const stopMode = status !== "ready" && !hasDraft;
 
   useLayoutEffect(() => {
     const el = taRef.current;
@@ -138,22 +139,14 @@ export function ProPromptInput({
     };
   }, [files]);
 
-  function submit() {
-    if (disabled) return;
-    if (status !== "ready") {
-      if (statusProp === undefined) {
-        if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-        setInternalStatus("ready");
-      }
-      onStop?.();
-      return;
-    }
+  function sendDraft() {
     const text = value.trim();
     if (text.length === 0) return;
+    // 生成中直接发送新 prompt：交给上层中断上一轮并按选中分支开启新轮次（空输入时按钮才是停止）。
     onSend?.(text);
     setValue("");
     setFiles([]);
-    if (statusProp === undefined) {
+    if (status === "ready" && statusProp === undefined) {
       setInternalStatus("submitted");
       timerRef.current = window.setTimeout(() => {
         setInternalStatus("streaming");
@@ -162,10 +155,25 @@ export function ProPromptInput({
     }
   }
 
+  function submit() {
+    if (disabled) return;
+    if (status !== "ready" && value.trim().length === 0) {
+      if (statusProp === undefined) {
+        if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+        setInternalStatus("ready");
+      }
+      onStop?.();
+      return;
+    }
+    sendDraft();
+  }
+
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
-      submit();
+      // 空输入时按 Enter 不触发停止；有草稿时（即使正在生成）发送并打断上一轮。
+      if (value.trim().length === 0) return;
+      sendDraft();
     }
   }
 
@@ -273,14 +281,19 @@ export function ProPromptInput({
             <button
               type="button"
               className="pro-prompt-input__send"
-              data-state={status}
-              aria-label={status === "ready" ? sendLabel : stopLabel}
-              disabled={disabled || !canSend}
+              data-state={stopMode ? status : "ready"}
+              data-mode={stopMode ? "stop" : "send"}
+              aria-label={stopMode ? stopLabel : sendLabel}
+              disabled={disabled || (status === "ready" && !hasDraft)}
               onClick={submit}
             >
-              {status === "ready" && <ArrowUp size={16} strokeWidth={2.25} aria-hidden="true" />}
-              {status === "submitted" && <span className="pro-prompt-input__spinner" aria-hidden="true" />}
-              {status === "streaming" && <span className="pro-prompt-input__stop" aria-hidden="true" />}
+              {!stopMode ? (
+                <ArrowUp size={16} strokeWidth={2.25} aria-hidden="true" />
+              ) : status === "submitted" ? (
+                <span className="pro-prompt-input__spinner" aria-hidden="true" />
+              ) : (
+                <span className="pro-prompt-input__stop" aria-hidden="true" />
+              )}
             </button>
           </div>
         </div>
